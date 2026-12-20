@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\QuizQuestionController;
+use App\Models\BrainMaterial;
+use App\Models\Card;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -74,21 +77,26 @@ Route::get('/', function () {
     return view('pages.home', compact('features', 'downloads', 'team'));
 })->name('home');
 
+Route::post('/admin/questions', [QuizQuestionController::class, 'store'])
+    ->name('admin.questions.store');
+
 Route::get('/admin', function () {
-    $kartuMateri = [
-        ['id' => 1, 'name' => 'Lobus Frontal', 'category' => 'Korteks', 'set' => '6 & 12', 'desc' => 'Mengatur pengambilan keputusan, perencanaan, gerak sadar, dan ekspresi bahasa.'],
-        ['id' => 2, 'name' => 'Lobus Parietal', 'category' => 'Korteks', 'set' => '6 & 12', 'desc' => 'Memproses sentuhan, suhu, tekanan, dan orientasi ruang.'],
-        ['id' => 3, 'name' => 'Lobus Temporal', 'category' => 'Korteks', 'set' => '6 & 12', 'desc' => 'Berperan dalam pendengaran, memori jangka panjang, dan pemahaman bahasa.'],
-        ['id' => 4, 'name' => 'Lobus Oksipital', 'category' => 'Korteks', 'set' => '6 & 12', 'desc' => 'Pusat utama pemrosesan informasi visual dari mata.'],
-        ['id' => 5, 'name' => 'Cerebellum', 'category' => 'Otak Belakang', 'set' => '6 & 12', 'desc' => 'Menjaga keseimbangan tubuh, postur, dan koordinasi gerakan halus.'],
-        ['id' => 6, 'name' => 'Brainstem', 'category' => 'Batang Otak', 'set' => '6 & 12', 'desc' => 'Mengatur fungsi vital otomatis seperti napas, detak jantung, dan tekanan darah.'],
-        ['id' => 7, 'name' => 'Hipokampus', 'category' => 'Limbik', 'set' => '12', 'desc' => 'Membantu pembentukan dan penyimpanan memori baru.'],
-        ['id' => 8, 'name' => 'Amigdala', 'category' => 'Limbik', 'set' => '12', 'desc' => 'Mengolah emosi, terutama rasa takut dan respons terhadap ancaman.'],
-        ['id' => 9, 'name' => 'Talamus', 'category' => 'Otak Tengah', 'set' => '12', 'desc' => 'Stasiun pengatur sinyal sensorik sebelum diteruskan ke korteks otak.'],
-        ['id' => 10, 'name' => 'Hipotalamus', 'category' => 'Otak Tengah', 'set' => '12', 'desc' => 'Menjaga keseimbangan tubuh seperti suhu, rasa lapar, dan siklus tidur.'],
-        ['id' => 11, 'name' => 'Korpus Kalosum', 'category' => 'Penghubung', 'set' => '12', 'desc' => 'Menghubungkan sinyal antara belahan otak kiri dan kanan.'],
-        ['id' => 12, 'name' => 'Pons', 'category' => 'Batang Otak', 'set' => '12', 'desc' => 'Menghubungkan otak besar dengan cerebellum serta membantu kontrol napas dan tidur.'],
-    ];
+    $kartuMateri = BrainMaterial::query()
+        ->orderBy('id')
+        ->get()
+        ->map(fn (BrainMaterial $material) => [
+            'id' => $material->id,
+            'name' => $material->name,
+            'category' => $material->category,
+            'set' => $material->card_set,
+            'desc' => $material->description,
+        ])
+        ->all();
+
+    $questions = Card::query()
+        ->latest()
+        ->limit(50)
+        ->get();
 
     $matches = [
         [
@@ -137,5 +145,5 @@ Route::get('/admin', function () {
         ],
     ];
 
-    return view('pages.admin', compact('matches', 'kartuMateri'));
+    return view('pages.admin', compact('matches', 'kartuMateri', 'questions'));
 })->name('admin');

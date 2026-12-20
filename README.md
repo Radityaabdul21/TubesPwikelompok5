@@ -53,6 +53,47 @@ In order to ensure that the Laravel community is welcoming to all, please review
 
 If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
 
+## Game API
+
+Run database migrations and load the sample brain materials:
+
+```powershell
+php artisan migrate --seed
+php artisan serve --host 0.0.0.0
+```
+
+The API uses JSON. In Postman, set `Accept: application/json` and use `http://127.0.0.1:8000/api` as the base URL:
+
+| Resource | Methods | Endpoint |
+| --- | --- | --- |
+| Brain materials | GET, POST, GET by ID, PUT/PATCH, DELETE | `/materials` |
+| Quiz cards | GET, POST, GET by ID, PUT/PATCH, DELETE | `/cards` |
+| Leaderboard | GET, POST, DELETE by ID | `/leaderboard` |
+
+Example material payload:
+
+```json
+{
+  "name": "Lobus Frontal",
+  "category": "Korteks",
+  "card_set": "6 & 12",
+  "description": "Mengatur pengambilan keputusan dan gerak sadar."
+}
+```
+
+Material and quiz-card data are separate resources: Unity can load descriptive material from `/materials` and quiz questions/options from `/cards`. The sample materials are seeded by `DatabaseSeeder`; leaderboard entries are submitted to `/leaderboard` after a game round.
+
+To add quiz questions from the web admin, open `http://127.0.0.1:8000/admin` and select **Bank Soal**. Fill in the nerve code, material name, question, four answer options, correct option, and points. The form saves to the same `cards` table used by `/api/cards`.
+
+### Suggested Unity integration stages
+
+1. Verify GET/POST/PUT/DELETE and validation responses in Postman.
+2. Read materials and quiz cards from Unity with `UnityWebRequest`, parse JSON into serializable C# data types, and show a loading/error state.
+3. Submit the player's name and score to `/leaderboard`, then refresh the ranking.
+4. Before release, add player identity/authentication and server-side score validation. For Unity WebGL, configure CORS for the deployed web origin; native Unity clients generally do not use browser CORS rules.
+
+When testing on a phone or another computer, use the development machine's LAN IP instead of `127.0.0.1`.
+
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).

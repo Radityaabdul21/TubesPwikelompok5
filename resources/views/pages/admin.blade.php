@@ -8,6 +8,7 @@
         <a href="{{ route('home') }}"><i class="bi bi-house-fill me-1"></i>Beranda</a>
         <a href="#sesi">Data Match</a>
         <a href="#materi">Kartu Materi</a>
+        <a href="#soal">Bank Soal</a>
     </nav>
 
     {{-- Header halaman admin --}}
@@ -137,6 +138,175 @@
                             </div>
                         </div>
                     @endforeach
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="soal" class="cl-section">
+        <div class="cl-panel-navy">
+            <div class="cl-panel-tab">Bank Soal Kuis</div>
+            <div class="cl-panel-cream">
+                @if (session('success'))
+                    <div class="alert alert-success" role="status">{{ session('success') }}</div>
+                @endif
+
+                @if ($errors->any())
+                    <div class="alert alert-danger" role="alert">
+                        <p class="fw-semibold mb-1">Periksa kembali data soal:</p>
+                        <ul class="mb-0">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                <p class="text-center mb-4 fw-medium">
+                    Tambahkan pertanyaan pilihan ganda di sini. Soal akan tersimpan di database dan dapat diambil Unity melalui endpoint <code>GET /api/cards</code>.
+                </p>
+
+                <form method="POST" action="{{ route('admin.questions.store') }}" class="cl-materi-card mb-4">
+                    @csrf
+                    <h2 class="h5 fw-bold mb-3">Tambah Soal</h2>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="kode_saraf" class="form-label fw-semibold">Kode saraf</label>
+                            <input
+                                type="text"
+                                id="kode_saraf"
+                                name="kode_saraf"
+                                class="form-control rounded-3 @error('kode_saraf') is-invalid @enderror"
+                                value="{{ old('kode_saraf') }}"
+                                placeholder="Contoh: CN I"
+                                maxlength="255"
+                                required
+                            >
+                            @error('kode_saraf')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="col-md-8">
+                            <label for="nama_saraf" class="form-label fw-semibold">Nama saraf / materi</label>
+                            <input
+                                type="text"
+                                id="nama_saraf"
+                                name="nama_saraf"
+                                class="form-control rounded-3 @error('nama_saraf') is-invalid @enderror"
+                                value="{{ old('nama_saraf') }}"
+                                placeholder="Contoh: Olfactory"
+                                maxlength="255"
+                                required
+                            >
+                            @error('nama_saraf')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="col-12">
+                            <label for="pertanyaan" class="form-label fw-semibold">Pertanyaan</label>
+                            <textarea
+                                id="pertanyaan"
+                                name="pertanyaan"
+                                class="form-control rounded-3 @error('pertanyaan') is-invalid @enderror"
+                                rows="3"
+                                placeholder="Tulis pertanyaan kuis..."
+                                required
+                            >{{ old('pertanyaan') }}</textarea>
+                            @error('pertanyaan')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+
+                        @foreach (['a' => 'A', 'b' => 'B', 'c' => 'C', 'd' => 'D'] as $key => $label)
+                            <div class="col-md-6">
+                                <label for="pilihan_{{ $key }}" class="form-label fw-semibold">Pilihan {{ $label }}</label>
+                                <input
+                                    type="text"
+                                    id="pilihan_{{ $key }}"
+                                    name="pilihan_{{ $key }}"
+                                    class="form-control rounded-3 @error('pilihan_'.$key) is-invalid @enderror"
+                                    value="{{ old('pilihan_'.$key) }}"
+                                    maxlength="255"
+                                    required
+                                >
+                                @error('pilihan_'.$key)<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                        @endforeach
+
+                        <div class="col-md-8">
+                            <label for="jawaban_benar" class="form-label fw-semibold">Jawaban benar</label>
+                            <select
+                                id="jawaban_benar"
+                                name="jawaban_benar"
+                                class="form-select rounded-3 @error('jawaban_benar') is-invalid @enderror"
+                                required
+                            >
+                                <option value="">Pilih jawaban yang benar</option>
+                                @foreach (['a' => 'A', 'b' => 'B', 'c' => 'C', 'd' => 'D'] as $key => $label)
+                                    <option value="{{ $key }}" @selected(old('jawaban_benar') === $key)>Pilihan {{ $label }}</option>
+                                @endforeach
+                            </select>
+                            @error('jawaban_benar')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="col-md-4">
+                            <label for="poin" class="form-label fw-semibold">Poin</label>
+                            <input
+                                type="number"
+                                id="poin"
+                                name="poin"
+                                class="form-control rounded-3 @error('poin') is-invalid @enderror"
+                                value="{{ old('poin', 10) }}"
+                                min="0"
+                                required
+                            >
+                            @error('poin')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                    </div>
+
+                    <div class="text-end mt-3">
+                        <button type="submit" class="cl-btn-green py-2 px-4">
+                            <i class="bi bi-plus-circle-fill"></i> Simpan Soal
+                        </button>
+                    </div>
+                </form>
+
+                <h2 class="h5 fw-bold mb-3">Soal Tersimpan (terbaru 50)</h2>
+                <div class="cl-table-wrap">
+                    <div class="table-responsive">
+                        <table class="table cl-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Materi</th>
+                                    <th>Pertanyaan &amp; pilihan</th>
+                                    <th>Jawaban benar</th>
+                                    <th class="text-center">Poin</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($questions as $question)
+                                    <tr>
+                                        <td>{{ $loop->iteration }}</td>
+                                        <td>
+                                            <strong>{{ $question->kode_saraf }}</strong><br>
+                                            <span>{{ $question->nama_saraf }}</span>
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold mb-2">{{ $question->pertanyaan }}</div>
+                                            <ol type="A" class="mb-0 ps-3">
+                                                @foreach (['pilihan_a', 'pilihan_b', 'pilihan_c', 'pilihan_d'] as $option)
+                                                    <li>{{ $question->{$option} }}</li>
+                                                @endforeach
+                                            </ol>
+                                        </td>
+                                        <td>{{ $question->jawaban_benar }}</td>
+                                        <td class="text-center">{{ $question->poin }}</td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="text-center py-4 text-muted">
+                                            Belum ada soal. Isi form di atas untuk menambahkan soal pertama.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>

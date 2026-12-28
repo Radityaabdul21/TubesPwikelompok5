@@ -145,5 +145,7 @@ Route::get('/admin', function () {
         ],
     ];
 
-    return view('pages.admin', compact('matches', 'kartuMateri', 'questions'));
+    $cranialNerves = QuizQuestionController::CRANIAL_NERVES;
+
+    return view('pages.admin', compact('matches', 'kartuMateri', 'questions', 'cranialNerves'));
 })->name('admin');

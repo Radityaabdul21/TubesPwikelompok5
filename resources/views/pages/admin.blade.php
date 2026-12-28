@@ -177,26 +177,32 @@
                                 type="text"
                                 id="kode_saraf"
                                 name="kode_saraf"
-                                class="form-control rounded-3 @error('kode_saraf') is-invalid @enderror"
+                                class="form-control rounded-3 bg-light @error('kode_saraf') is-invalid @enderror"
                                 value="{{ old('kode_saraf') }}"
-                                placeholder="Contoh: CN I"
-                                maxlength="255"
-                                required
+                                placeholder="Otomatis dari pilihan saraf"
+                                readonly
                             >
                             @error('kode_saraf')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="col-md-8">
                             <label for="nama_saraf" class="form-label fw-semibold">Nama saraf / materi</label>
-                            <input
-                                type="text"
+                            <select
                                 id="nama_saraf"
                                 name="nama_saraf"
-                                class="form-control rounded-3 @error('nama_saraf') is-invalid @enderror"
-                                value="{{ old('nama_saraf') }}"
-                                placeholder="Contoh: Olfactory"
-                                maxlength="255"
+                                class="form-select rounded-3 @error('nama_saraf') is-invalid @enderror"
                                 required
                             >
+                                <option value="">Pilih cranial nerve (1–12)</option>
+                                @foreach ($cranialNerves as $code => $name)
+                                    <option
+                                        value="{{ $name }}"
+                                        data-code="{{ $code }}"
+                                        @selected(old('nama_saraf') === $name)
+                                    >
+                                        {{ $code }} - {{ $name }}
+                                    </option>
+                                @endforeach
+                            </select>
                             @error('nama_saraf')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="col-12">
@@ -639,6 +645,23 @@
         renderTable();
     });
 
-    document.addEventListener('DOMContentLoaded', renderTable);
+    function syncCranialNerveCode() {
+        const namaSelect = document.getElementById('nama_saraf');
+        const kodeInput = document.getElementById('kode_saraf');
+        if (!namaSelect || !kodeInput) return;
+
+        const selected = namaSelect.options[namaSelect.selectedIndex];
+        kodeInput.value = selected ? (selected.dataset.code || '') : '';
+    }
+
+    const namaSarafSelect = document.getElementById('nama_saraf');
+    if (namaSarafSelect) {
+        namaSarafSelect.addEventListener('change', syncCranialNerveCode);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        renderTable();
+        syncCranialNerveCode();
+    });
 </script>
 @endpush

@@ -51,6 +51,29 @@ class AdminQuizQuestionTest extends TestCase
         $this->assertDatabaseCount('cards', 0);
     }
 
+    public function test_admin_question_creation_rejects_unknown_cranial_nerve_and_derives_code(): void
+    {
+        $invalid = $this->validQuestionPayload();
+        $invalid['nama_saraf'] = 'Saraf Tidak Valid';
+
+        $this->from('/admin#soal')
+            ->post('/admin/questions', $invalid)
+            ->assertRedirect('/admin#soal')
+            ->assertSessionHasErrors(['nama_saraf']);
+
+        $payload = $this->validQuestionPayload();
+        $payload['kode_saraf'] = 'CN I';
+        $payload['nama_saraf'] = 'Vagus';
+
+        $this->post('/admin/questions', $payload)
+            ->assertRedirect(route('admin').'#soal');
+
+        $this->assertDatabaseHas('cards', [
+            'kode_saraf' => 'CN X',
+            'nama_saraf' => 'Vagus',
+        ]);
+    }
+
     public function test_admin_page_escapes_question_text_from_the_database(): void
     {
         Card::create(array_merge($this->validQuestionPayload(), [

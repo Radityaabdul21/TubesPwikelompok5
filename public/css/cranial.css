@@ -22,16 +22,23 @@ body.cl-canvas {
     margin: 0;
     min-height: 100vh;
     font-family: 'Fredoka', 'Nunito', sans-serif;
-    background: linear-gradient(180deg, var(--cl-sky-top) 0%, var(--cl-sky-mid) 50%, var(--cl-sky-bottom) 100%);
-    background-attachment: fixed;
+    background: linear-gradient(
+        180deg,
+        var(--cl-sky-top) 20%,
+        var(--cl-sky-mid) 28%,
+        #328fd4 38%,
+        var(--cl-navy) 76%,
+        #152b52 90%,
+        #0f203f 100%
+    );
     color: var(--cl-text-navy);
     overflow-x: hidden;
     position: relative;
 }
 
-/* Dekorasi gelembung sudut atas */
+/* Dekorasi gelembung cukup di area langit/hero atas */
 .cl-bubble {
-    position: fixed;
+    position: absolute; /* tadinya fixed */
     background: rgba(255, 255, 255, 0.55);
     border-radius: 999px;
     pointer-events: none;
@@ -53,17 +60,17 @@ body.cl-canvas {
     justify-content: flex-start;
 }
 
-/* Navigasi pil melayang di atas */
-/* Navigasi pil melayang (frosted glass biru) */
+/* ================= NAVIGASI PIL MELAYANG (FROSTED GLASS) ================= */
 .cl-topbar {
     position: sticky;
     top: 12px;
-    z-index: 20;
+    z-index: 100;
     display: inline-flex;
-    flex-wrap: wrap;
+    align-items: center;
+    flex-wrap: nowrap;
     justify-content: center;
-    gap: 0.4rem;
-    padding: 0.42rem 0.65rem;
+    gap: 0;
+    padding: 6px;
     background: linear-gradient(
         135deg,
         rgba(34, 69, 124, 0.58) 0%,
@@ -76,6 +83,18 @@ body.cl-canvas {
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.42),
         0 8px 20px rgba(18, 42, 82, 0.22);
+    transition:
+        gap 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.35s ease;
+}
+
+/* Kondisi setelah melewati hero: pil membesar & melebar */
+
+
+.cl-topbar-links {
+    display: inline-flex;
+    align-items: stretch;
 }
 
 .cl-topbar a {
@@ -95,7 +114,92 @@ body.cl-canvas {
     text-shadow: none;
 }
 
-/* Hero (mirip layar menu utama aplikasi) */
+.cl-topbar-links a {
+    transition:
+        padding 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        font-size 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.15s ease,
+        color 0.15s ease,
+        text-shadow 0.15s ease;
+}
+
+.cl-topbar.is-scrolled .cl-topbar-links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    padding: 0 1.4rem;
+}
+
+.cl-topbar.is-scrolled .cl-topbar-links a:last-child {
+    padding-right: 2rem;
+}
+
+/* Kapsul brand di kiri: awal terlipat */
+/* Logo brand di kiri: benar-benar transparan tanpa kotak/garis */
+.cl-topbar a.cl-topbar-brand {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    max-width: 0;
+    opacity: 0;
+    padding: 0;
+    margin: 0;
+    overflow: hidden;
+    pointer-events: none;
+    transform: translateX(-8px) scale(0.95);
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    transition:
+        max-width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.25s ease,
+        padding 0.4s ease,
+        transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cl-topbar a.cl-topbar-brand img {
+    height: 44px;
+    width: auto;
+    display: block;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Setelah melewati hero: tampil menyatu tanpa border & bayangan */
+.cl-topbar.is-scrolled a.cl-topbar-brand {
+    max-width: 320px; /* naikkan kalau tinggi gambarnya dibesarin */
+    opacity: 1;
+    padding: 16px 12px 16px 24px; /* ini yang sekarang ngatur tinggi pil utama */
+    pointer-events: auto;
+    transform: translateX(0) scale(1);
+    border: none;
+    background: transparent;
+    box-shadow: none;
+}
+
+.cl-topbar.is-scrolled {
+    gap: 1px; /* bebas atur jarak logo ke deretan menu */
+    padding: 0; /* tadinya 20px 60px 20px 20px */
+    align-items: stretch;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.42),
+        0 12px 30px rgba(18, 42, 82, 0.28);
+}
+
+
+
+.cl-topbar a.cl-topbar-brand:hover {
+    background: transparent;
+    box-shadow: none;
+    filter: brightness(1.16);
+}
+
+
+/* ================= HERO LAMA & TOMBOL ================= */
 .cl-hero {
     width: 100%;
     max-width: 720px;
@@ -134,12 +238,7 @@ body.cl-canvas {
     align-items: center;
     justify-content: center;
 }
-.cl-brain-img {
-    max-width: 175px;
-    width: 100%;
-    height: auto;
-    filter: drop-shadow(0 8px 12px rgba(34, 69, 124, 0.2));
-}
+
 .cl-brain-fallback {
     width: 120px;
     height: 120px;
@@ -227,12 +326,12 @@ body.cl-canvas {
         0 1px 0 #047d57;
 }
 
-/* Panel section biru navy + cream */
+/* ================= PANEL SECTION NAVY + CREAM ================= */
 .cl-section {
     width: 100%;
     max-width: 960px;
     margin: 0 auto 4.75rem;
-    scroll-margin-top: 90px;
+    scroll-margin-top: 100px;
 }
 
 .cl-panel-navy {
@@ -360,13 +459,12 @@ body.cl-canvas {
     margin-top: 0.5rem;
     padding: 0.65rem 1.6rem;
     border-radius: 999px;
-    background: rgba(34, 69, 124, 0.9);
-    color: #ffffff;
+    background-color: var(--cl-badge-yellow); /* kuning bawaan (#faee4a) */
+    color: #163266;                           /* biru dongker gelap biar kontras */
     font-size: 0.9rem;
-    font-weight: 500;
+    font-weight: 700;                         /* naik dari 500 biar makin kebaca */
     text-align: center;
 }
-
 /* ================= HALAMAN ADMIN ================= */
 .cl-admin-header {
     text-align: center;
@@ -587,4 +685,1033 @@ body.cl-canvas {
     color: #ffffff;
     border-bottom: none;
     border-radius: 15px 15px 0 0;
+}
+
+/* ================= HERO SPLIT + FLOATING OTAK ================= */
+.cl-hero-split {
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 2.5rem 0.5rem 3.5rem;
+}
+
+.cl-hero-eyebrow {
+    display: inline-block;
+    padding: 0.38rem 1rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.cl-hero-title {
+    font-size: clamp(2.8rem, 6vw, 4.5rem);
+    font-weight: 900;
+    line-height: 0.96;
+    letter-spacing: 0.02em;
+    color: #ffffff;
+    text-shadow: 0 5px 0 rgba(27, 54, 93, 0.22);
+    margin-bottom: 1rem;
+}
+
+.cl-hero-subpill {
+    display: inline-block;
+    padding: 0.42rem 1.25rem;
+    border-radius: 999px;
+    background: #ffffff;
+    color: var(--cl-text-navy, #1b365d);
+    font-size: 0.92rem;
+    font-weight: 700;
+    box-shadow: 0 6px 16px rgba(27, 54, 93, 0.14);
+}
+
+.cl-hero-desc {
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 1rem;
+    line-height: 1.65;
+    max-width: 470px;
+    margin-bottom: 0;
+}
+
+.cl-hero-btn-primary,
+.cl-hero-btn-glass {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.78rem 1.55rem;
+    border-radius: 16px;
+    font-weight: 700;
+    font-size: 0.98rem;
+    text-decoration: none;
+    transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.cl-hero-btn-primary {
+    background: linear-gradient(180deg, #fff04d 0%, #f5da00 100%);
+    color: var(--cl-text-navy, #1b365d);
+    box-shadow: 0 5px 0 #c7b000, 0 10px 20px rgba(27, 54, 93, 0.16);
+}
+
+.cl-hero-btn-glass {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    border: 2px solid rgba(255, 255, 255, 0.5);
+    backdrop-filter: blur(8px);
+}
+
+.cl-hero-btn-primary:hover,
+.cl-hero-btn-glass:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.04);
+    color: inherit;
+}
+
+.cl-hero-btn-primary:hover {
+    color: var(--cl-text-navy, #1b365d);
+}
+
+/* Panggung kanan bergaris putus-putus */
+.cl-hero-stage {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    min-height: 360px;
+    margin: 0 auto;
+    border-radius: 32px;
+    border: 2px dashed rgba(255, 255, 255, 0.58);
+    background: rgba(255, 255, 255, 0.09);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cl-brain-glow {
+    position: absolute;
+    width: 245px;
+    height: 245px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 70%);
+    animation: clPulseGlow 4s ease-in-out infinite;
+    pointer-events: none;
+}
+
+.cl-brain-float {
+    position: relative;
+    z-index: 2;
+    animation: clFloatMain 4.6s ease-in-out infinite;
+}
+
+.cl-brain-emoji {
+    font-size: clamp(7rem, 15vw, 9.5rem);
+    line-height: 1;
+    display: block;
+    filter: drop-shadow(0 18px 20px rgba(27, 54, 93, 0.25));
+    user-select: none;
+}
+
+.cl-brain-img {
+    width: clamp(185px, 34vw, 250px);
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 18px 20px rgba(27, 54, 93, 0.25));
+}
+
+/* Ornamen bulat mengambang */
+.cl-orb {
+    position: absolute;
+    z-index: 1;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-size: 1.55rem;
+    box-shadow: 0 10px 20px rgba(27, 54, 93, 0.18);
+    animation: clFloatOrb 3.8s ease-in-out infinite;
+}
+
+.cl-orb-yellow {
+    top: 17%;
+    left: 12%;
+    background: linear-gradient(135deg, #ffcf33, #ff9900);
+    animation-delay: 0.2s;
+}
+
+.cl-orb-mint {
+    bottom: 19%;
+    right: 12%;
+    background: linear-gradient(135deg, #2ee6b0, #0e9f76);
+    animation-delay: 1.1s;
+}
+
+.cl-orb-lavender {
+    top: 22%;
+    right: 14%;
+    width: 48px;
+    height: 48px;
+    font-size: 1.25rem;
+    background: linear-gradient(135deg, #98a2ff, #6c72ff);
+    animation-delay: 0.7s;
+}
+
+.cl-sparkle {
+    position: absolute;
+    top: 13%;
+    left: 48%;
+    font-size: 1.5rem;
+    color: #fff69b;
+    animation: clPulseGlow 2.8s ease-in-out infinite;
+}
+
+/* Pill label putih di tepi bingkai */
+.cl-float-pill {
+    position: absolute;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    background: #ffffff;
+    color: var(--cl-text-navy, #1b365d);
+    font-size: 0.85rem;
+    font-weight: 700;
+    box-shadow: 0 8px 18px rgba(27, 54, 93, 0.16);
+    white-space: nowrap;
+    animation: clFloatPill 4.2s ease-in-out infinite;
+}
+
+.cl-pill-top-right {
+    top: -17px;
+    right: 22px;
+    animation-delay: 0.4s;
+}
+
+.cl-pill-mid-left {
+    top: 50%;
+    left: -28px;
+    animation-delay: 1.3s;
+}
+
+.cl-pill-bottom-right {
+    bottom: 52px;
+    right: -24px;
+    animation-delay: 0.9s;
+}
+
+.cl-stage-label {
+    position: absolute;
+    z-index: 3;
+    bottom: -17px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.42rem 1.25rem;
+    border-radius: 999px;
+    background: #ffffff;
+    color: var(--cl-text-navy, #1b365d);
+    font-size: 0.85rem;
+    font-weight: 700;
+    box-shadow: 0 8px 18px rgba(27, 54, 93, 0.16);
+    white-space: nowrap;
+}
+
+/* ================= LENSA 3D & KARTU MELAYANG ================= */
+.lens-hero {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    aspect-ratio: 1 / 1;
+    margin: 0 auto;
+}
+
+.lens-circle {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, rgba(16, 42, 86, 0.16) 100%);
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    box-shadow: 0 20px 45px rgba(13, 42, 84, 0.18), inset 0 0 30px rgba(255, 255, 255, 0.2);
+}
+
+.lens-viewer {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    z-index: 1;
+}
+
+.lens-ring {
+    position: absolute;
+    inset: 14px;
+    border: 2px dashed rgba(255, 255, 255, 0.65);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 2;
+    animation: lensSpin 32s linear infinite;
+}
+
+.lens-scanline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, #fde047, #ffffff, #fde047, transparent);
+    box-shadow: 0 0 14px rgba(253, 224, 71, 0.9);
+    pointer-events: none;
+    z-index: 2;
+    animation: lensScan 3s ease-in-out infinite alternate;
+}
+
+/* Pill mini melayang di bawah kartu */
+.lens-float-card {
+    position: absolute;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(18, 44, 89, 0.88);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    border: 1.5px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 10px 24px rgba(13, 42, 84, 0.22);
+    pointer-events: none;
+    animation: lensFloat 3.4s ease-in-out infinite alternate;
+}
+
+.lens-float-tl {
+    top: auto;
+    bottom: 24%;
+    left: -52px;
+}
+
+.lens-float-tr {
+    top: auto;
+    bottom: 30%;
+    right: -32px;
+    animation-delay: 1.2s;
+}
+
+.lens-dot-live {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 8px #4ade80;
+}
+
+.lens-bottom-bar {
+    position: absolute;
+    bottom: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.lens-badge {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #163266;
+    background: #fde047;
+    border: 2px solid #ffffff;
+    padding: 5px 14px;
+    border-radius: 999px;
+    box-shadow: 0 6px 16px rgba(13, 42, 84, 0.2);
+}
+
+.lens-hint {
+    font-size: 11px;
+    font-weight: 600;
+    color: #ffffff;
+    text-shadow: 0 1px 4px rgba(13, 42, 84, 0.35);
+}
+
+/* Kartu Marker AR (kiri atas) */
+.lens-card-ar {
+    position: absolute;
+    z-index: 3;
+    top: 6%;
+    left: -36px;
+    width: 116px;
+    height: auto;
+    pointer-events: none;
+    user-select: none;
+    --tilt: -10deg;
+    filter: drop-shadow(0 14px 22px rgba(13, 42, 84, 0.28));
+    animation: lensCardTiltFloat 3.8s ease-in-out infinite alternate;
+}
+
+/* Wadah kipas 2 kartu angka (kanan atas) */
+.lens-card-stack {
+    position: absolute;
+    z-index: 3;
+    top: 14%;
+    right: -34px;
+    width: 122px;
+    height: 155px;
+    pointer-events: none;
+    user-select: none;
+    animation: lensFloat 3.5s ease-in-out 1s infinite alternate;
+}
+
+.lens-stack-item {
+    position: absolute;
+    width: 84px;
+    height: auto;
+    filter: drop-shadow(0 12px 18px rgba(13, 42, 84, 0.25));
+}
+
+.lens-stack-back {
+    top: 10px;
+    left: 0;
+    transform: rotate(-8deg);
+}
+
+.lens-stack-front {
+    top: 0;
+    right: 0;
+    transform: rotate(11deg);
+}
+
+/* ================= KEYFRAMES ANIMASI ================= */
+@keyframes clFloatMain {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-14px) rotate(2deg); }
+}
+
+@keyframes clFloatOrb {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+
+@keyframes clFloatPill {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-7px); }
+}
+
+@keyframes clPulseGlow {
+    0%, 100% { transform: scale(1); opacity: 0.65; }
+    50% { transform: scale(1.1); opacity: 0.95; }
+}
+
+@keyframes lensSpin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes lensScan {
+    from { top: 12%; opacity: 0.4; }
+    to { top: 88%; opacity: 0.95; }
+}
+
+@keyframes lensFloat {
+    from { transform: translateY(0px); }
+    to { transform: translateY(-7px); }
+}
+
+@keyframes lensCardTiltFloat {
+    from { transform: translateY(0px) rotate(var(--tilt)); }
+    to { transform: translateY(-9px) rotate(var(--tilt)); }
+}
+
+/* ================= RESPONSIF ================= */
+@media (max-width: 991.98px) {
+    .cl-hero-split {
+        padding-top: 1.75rem;
+    }
+    .cl-hero-stage {
+        max-width: 340px;
+        min-height: 310px;
+    }
+}
+
+@media (max-width: 576px) {
+    .lens-float-tl {
+        bottom: 20%;
+        left: 2px;
+    }
+    .lens-float-tr {
+        bottom: 26%;
+        right: 2px;
+    }
+    .lens-card-ar {
+        width: 84px;
+        left: 2px;
+    }
+    .lens-card-stack {
+        width: 96px;
+        height: 124px;
+        right: 2px;
+    }
+    .lens-stack-item {
+        width: 64px;
+    }
+
+    /* Navbar tetap ringkas di layar HP sempit */
+    
+    
+    
+}
+
+@media (max-width: 575.98px) {
+    .cl-pill-mid-left {
+        left: 6px;
+        font-size: 0.78rem;
+    }
+    .cl-pill-bottom-right {
+        right: 6px;
+        font-size: 0.78rem;
+    }
+    .cl-pill-top-right {
+        right: 12px;
+        font-size: 0.78rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cl-brain-float,
+    .cl-brain-glow,
+    .cl-orb,
+    .cl-sparkle,
+    .cl-float-pill {
+        animation: none;
+    }
+}
+
+/* ================= TIM FULL-BLEED + WAIST TAGS ================= */
+.cl-team-full {
+    position: relative;
+    align-self: stretch;
+    width: auto;
+    margin: 2rem -1rem 2rem; /* tembus padding 1rem kanan-kiri milik .cl-stage */
+    padding: 6.5rem 1rem 3rem; /* ruang atas lega biar nggak ketutup navbar sticky */
+    scroll-margin-top: 24px;
+    background: linear-gradient(
+        180deg,
+        rgba(21, 43, 82, 0) 0%,
+        rgba(21, 43, 82, 0.55) 18%,
+        #152b52 42%,
+        #0f203f 100%
+    );
+}
+
+.cl-team-heading {
+    text-align: center;
+    margin-bottom: 3rem;
+    color: #ffffff;
+}
+
+.cl-team-heading h2 {
+    font-size: clamp(1.7rem, 3.2vw, 2.3rem);
+    font-weight: 700;
+    margin: 0 0 0.35rem;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+}
+
+.cl-team-heading p {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.98rem;
+}
+
+/* Wadah dalam menjaga proporsi 6 orang biar nggak terlalu melebar di monitor ultrawide */
+.cl-team-inner {
+    position: relative;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+}
+
+
+
+/* Gradasi lembut bawah biar ujung baju & kotak pinggang menyatu rapi */
+.cl-team-stage::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 16%;
+    z-index: 12;
+    pointer-events: none;
+    background: linear-gradient(to bottom, transparent, #0f203f);
+}
+
+
+
+.cl-team-wrap-inner.has-active .cl-member-cutout:not(.is-active) {
+    filter: brightness(0.55) saturate(0.7);
+}
+
+.cl-member-cutout.is-active {
+    z-index: 15;
+    transform: translateX(-50%) translateY(-8px) scale(1.04);
+    filter: drop-shadow(0 0 16px rgba(250, 238, 74, 0.8)) brightness(1.05);
+}
+
+/* Layer kotak nama (desktop: melayang persis di pinggang & atas kepala) */
+.cl-team-tags {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+}
+
+/* Pastikan wadah luar tidak memunculkan scrollbar horizontal */
+.cl-team-full {
+    overflow-x: clip;
+}
+
+/* Pakai overflow: visible biar rambut/tangan atas nggak kepotong pas ngambang & membesar */
+.cl-team-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    overflow: visible;
+    background: transparent;
+}
+
+/* Animasi ngambang pakai properti translate terpisah (aman dari bentrok transform) */
+@keyframes clMemberFloat {
+    0%, 100% {
+        translate: 0 0;
+    }
+    50% {
+        translate: 0 -10px;
+    }
+}
+
+/* Foto anggota: ngambang + siap membesar mulus */
+.cl-member-cutout {
+    position: absolute;
+    left: var(--x);
+    bottom: var(--y);
+    width: var(--w);
+    z-index: var(--z);
+    height: auto;
+    display: block;
+    user-select: none;
+    cursor: pointer;
+    transform-origin: bottom center;
+    transform: translateX(-50%);
+    scale: 1;
+    animation: clMemberFloat var(--float-dur, 4.2s) ease-in-out var(--float-delay, 0s) infinite;
+    transition:
+        scale 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.28s ease;
+    filter: drop-shadow(0 8px 18px rgba(5, 14, 32, 0.55));
+}
+
+.cl-team-wrap-inner.has-active .cl-member-cutout:not(.is-active) {
+    filter: brightness(0.55) saturate(0.7);
+}
+
+/* Saat foto ATAU kotak nama disorot -> foto ikut membesar & berhenti sejenak */
+.cl-member-cutout.is-active {
+    z-index: 15;
+    scale: 1.07; /* atur seberapa gede pembesarannya di sini */
+    animation-play-state: paused;
+    filter: drop-shadow(0 0 18px rgba(250, 238, 74, 0.85)) brightness(1.06);
+}
+
+/* Kotak nama ikut mengambang seirama dengan fotonya */
+.cl-member-tag {
+    position: absolute;
+    left: var(--tx);
+    bottom: var(--ty);
+    transform-origin: center bottom;
+    transform: translateX(-50%);
+    scale: 1;
+    width: clamp(128px, 15.5vw, 182px);
+    padding: 0.45rem 0.65rem;
+    border-radius: 12px;
+    background: rgba(16, 34, 68, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    backdrop-filter: blur(10px) saturate(140%);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+    text-align: center;
+    pointer-events: auto;
+    cursor: pointer;
+    animation: clMemberFloat var(--float-dur, 4.2s) ease-in-out var(--float-delay, 0s) infinite;
+    transition:
+        scale 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.22s ease,
+        background-color 0.22s ease,
+        box-shadow 0.22s ease;
+}
+
+/* Saat kotak nama ATAU foto disorot -> kotak ikut membesar bareng */
+.cl-member-tag:hover,
+.cl-member-tag.is-active {
+    scale: 1.08;
+    animation-play-state: paused;
+    border-color: var(--cl-badge-yellow);
+    background: rgba(22, 50, 102, 0.94);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38);
+}
+
+.cl-member-tag.is-lead:hover,
+.cl-member-tag.is-lead.is-active {
+    background: linear-gradient(135deg, #fff87a 0%, #fae01b 100%);
+    border-color: #ffffff;
+}
+
+/* Ritme naik-turun beda tiap orang (delay minus = langsung jalan acak sejak halaman dibuka) */
+.cl-member-cutout:nth-child(1), .cl-member-tag:nth-child(1) { --float-dur: 4.8s; --float-delay: 0s; }
+.cl-member-cutout:nth-child(2), .cl-member-tag:nth-child(2) { --float-dur: 3.9s; --float-delay: -0.7s; }
+.cl-member-cutout:nth-child(3), .cl-member-tag:nth-child(3) { --float-dur: 4.4s; --float-delay: -1.5s; }
+.cl-member-cutout:nth-child(4), .cl-member-tag:nth-child(4) { --float-dur: 3.7s; --float-delay: -0.4s; }
+.cl-member-cutout:nth-child(5), .cl-member-tag:nth-child(5) { --float-dur: 4.2s; --float-delay: -2.1s; }
+.cl-member-cutout:nth-child(6), .cl-member-tag:nth-child(6) { --float-dur: 4.0s; --float-delay: -1.1s; }
+
+/* Di layar HP, matikan floating di grid kartu bawah biar tetap rapi */
+@media (max-width: 768px) {
+    .cl-member-tag,
+    .cl-member-tag.is-lead {
+        animation: none;
+    }
+    .cl-member-tag:hover,
+    .cl-member-tag.is-active {
+        scale: 1.03;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cl-member-cutout,
+    .cl-member-tag {
+        animation: none;
+    }
+}
+
+/* Gaya khusus untuk puncak (si orang besar) */
+.cl-member-tag.is-lead {
+    width: auto;
+    min-width: 175px;
+    padding: 0.5rem 1.25rem;
+    background: linear-gradient(135deg, #fff04d 0%, #f5da00 100%);
+    border: 2px solid #ffffff;
+}
+
+.cl-member-tag.is-lead .cl-tag-name {
+    color: #163266;
+    font-size: 0.96rem;
+}
+
+.cl-member-tag.is-lead .cl-tag-role {
+    background-color: rgba(22, 50, 102, 0.14);
+    color: #163266;
+}
+
+.cl-tag-name {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.2;
+    word-break: break-word;
+}
+
+.cl-tag-role {
+    display: inline-block;
+    margin-top: 0.2rem;
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    background-color: rgba(250, 238, 74, 0.18);
+    color: var(--cl-badge-yellow);
+    font-size: 0.68rem;
+    font-weight: 600;
+}
+
+.cl-member-tag:hover,
+.cl-member-tag.is-active {
+    transform: translateX(-50%) translateY(-4px);
+    border-color: var(--cl-badge-yellow);
+    background: rgba(22, 50, 102, 0.94);
+}
+
+.cl-member-tag.is-lead:hover,
+.cl-member-tag.is-lead.is-active {
+    background: linear-gradient(135deg, #fff87a 0%, #fae01b 100%);
+    border-color: #ffffff;
+}
+
+/* Responsif HP: kotak otomatis turun rapi jadi grid 2 kolom biar nggak nutupin wajah */
+@media (max-width: 768px) {
+    .cl-team-full {
+        padding: 5.5rem 0.75rem 2.5rem;
+    }
+    .cl-team-stage {
+        aspect-ratio: 4 / 3;
+    }
+    .cl-team-tags {
+        position: static;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.55rem;
+        margin-top: 1rem;
+        pointer-events: auto;
+    }
+    .cl-member-tag,
+    .cl-member-tag.is-lead {
+        position: static;
+        transform: none;
+        width: 100%;
+        min-width: 0;
+    }
+    .cl-member-tag.is-lead {
+        grid-column: 1 / -1;
+    }
+    .cl-member-tag:hover,
+    .cl-member-tag.is-active {
+        transform: translateY(-2px);
+    }
+}
+
+/* ================= HIASAN BACKGROUND BAGIAN TIM ================= */
+.cl-team-wrap-inner {
+    position: relative;
+    z-index: 2; /* jaga foto, judul, & kotak nama selalu di atas hiasan */
+}
+
+.cl-team-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* Dot grid tipis yang memudar halus ke pinggir layar */
+.cl-team-bg::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(130, 212, 255, 0.2) 1.4px, transparent 1.4px);
+    background-size: 32px 32px;
+    -webkit-mask-image: radial-gradient(ellipse 78% 72% at 50% 58%, #000 30%, transparent 100%);
+    mask-image: radial-gradient(ellipse 78% 72% at 50% 58%, #000 30%, transparent 100%);
+}
+
+/* Cahaya spotlight di belakang kepala & bahu formasi */
+.cl-team-glow {
+    position: absolute;
+    left: 50%;
+    top: 52%;
+    translate: -50% -50%;
+    width: min(92vw, 920px);
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        rgba(37, 180, 247, 0.26) 0%,
+        rgba(250, 238, 74, 0.08) 38%,
+        transparent 70%
+    );
+    filter: blur(18px);
+}
+
+/* Cincin putus-putus gaya Lensa AR (pakai keyframe lensSpin dari hero) */
+.cl-team-ring {
+    position: absolute;
+    left: 50%;
+    top: 58%;
+    translate: -50% -50%;
+    width: min(78vw, 760px);
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    border: 2px dashed rgba(130, 212, 255, 0.22);
+    animation: lensSpin 55s linear infinite;
+}
+
+.cl-team-ring.is-outer {
+    width: min(105vw, 1080px);
+    border: 1.5px solid rgba(255, 255, 255, 0.07);
+    animation: lensSpin 90s linear infinite reverse;
+}
+
+/* Tipografi watermark raksasa outline */
+.cl-team-watermark {
+    position: absolute;
+    left: 50%;
+    top: 38%;
+    translate: -50% -50%;
+    font-size: clamp(2.1rem, 9.5vw, 8.8rem);
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    line-height: 1;
+    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.035);
+    -webkit-text-stroke: 2px rgba(255, 255, 255, 0.12);
+    user-select: none;
+}
+
+/* Percikan bintang kecil kuning di ruang kosong atas */
+.cl-team-spark {
+    position: absolute;
+    color: rgba(250, 238, 74, 0.55);
+    font-size: 1.2rem;
+    animation: clPulseGlow 3.6s ease-in-out infinite;
+}
+.cl-team-spark.s1 { top: 26%; left: 16%; font-size: 1.4rem; animation-delay: 0s; }
+.cl-team-spark.s2 { top: 30%; right: 17%; font-size: 1rem; animation-delay: 1.4s; }
+.cl-team-spark.s3 { top: 18%; right: 28%; font-size: 1.8rem; color: rgba(130, 212, 255, 0.45); animation-delay: 0.7s; }
+
+@media (max-width: 768px) {
+    .cl-team-ring {
+        width: 96vw;
+    }
+    .cl-team-watermark {
+        top: 32%;
+        -webkit-text-stroke: 1.2px rgba(255, 255, 255, 0.1);
+    }
+    .cl-team-spark.s1 { left: 8%; }
+    .cl-team-spark.s2 { right: 8%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cl-team-ring,
+    .cl-team-spark {
+        animation: none;
+    }
+}
+
+/* ================= ANIMASI MASUK (HERO & SCROLL REVEAL) ================= */
+
+/* 1. Hero: langsung jalan otomatis saat halaman dibuka (pure CSS) */
+@keyframes clEnterUp {
+    from {
+        opacity: 0;
+        translate: 0 28px;
+    }
+    to {
+        opacity: 1;
+        translate: 0 0;
+    }
+}
+
+.cl-hero-eyebrow,
+.cl-hero-title,
+.cl-hero-subpill,
+.cl-hero-desc,
+.cl-hero-btn-primary,
+.cl-hero-btn-glass,
+.lens-hero,
+.cl-hero-stage {
+    animation: clEnterUp 0.75s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.cl-hero-eyebrow     { animation-delay: 0.05s; }
+.cl-hero-title       { animation-delay: 0.14s; }
+.cl-hero-subpill     { animation-delay: 0.24s; }
+.cl-hero-desc        { animation-delay: 0.32s; }
+.cl-hero-btn-primary { animation-delay: 0.40s; }
+.cl-hero-btn-glass   { animation-delay: 0.48s; }
+.lens-hero,
+.cl-hero-stage       { animation-delay: 0.28s; animation-duration: 0.9s; }
+
+/* 2. Section panel, judul tim & footer: muncul saat di-scroll */
+.cl-reveal {
+    opacity: 0;
+    translate: 0 36px;
+    transition:
+        opacity 0.7s ease,
+        translate 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cl-reveal.is-inview {
+    opacity: 1;
+    translate: 0 0;
+}
+
+/* 3. Foto tim & kotak namanya: muncul berurutan tanpa ganggu float & hover */
+.cl-team-inner.cl-team-ready .cl-member-cutout {
+    opacity: 0;
+    transform: translateX(-50%) translateY(44px);
+    transition:
+        opacity 0.65s ease var(--r-delay, 0s),
+        transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--r-delay, 0s),
+        scale 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0s,
+        filter 0.28s ease 0s;
+}
+
+.cl-team-inner.cl-team-ready.is-inview .cl-member-cutout {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.cl-team-inner.cl-team-ready .cl-member-tag {
+    opacity: 0;
+    transform: translateX(-50%) translateY(28px);
+    transition:
+        opacity 0.55s ease var(--r-delay, 0s),
+        transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--r-delay, 0s),
+        scale 0.25s cubic-bezier(0.22, 1, 0.36, 1) 0s,
+        border-color 0.22s ease 0s,
+        background-color 0.22s ease 0s,
+        box-shadow 0.22s ease 0s;
+}
+
+.cl-team-inner.cl-team-ready.is-inview .cl-member-tag {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* Urutan jeda muncul tiap anggota (foto & kotak namanya barengan) */
+.cl-member-cutout:nth-child(1), .cl-member-tag:nth-child(1) { --r-delay: 0.05s; }
+.cl-member-cutout:nth-child(2), .cl-member-tag:nth-child(2) { --r-delay: 0.16s; }
+.cl-member-cutout:nth-child(3), .cl-member-tag:nth-child(3) { --r-delay: 0.26s; }
+.cl-member-cutout:nth-child(4), .cl-member-tag:nth-child(4) { --r-delay: 0.36s; }
+.cl-member-cutout:nth-child(5), .cl-member-tag:nth-child(5) { --r-delay: 0.46s; }
+.cl-member-cutout:nth-child(6), .cl-member-tag:nth-child(6) { --r-delay: 0.56s; }
+
+/* Khusus mobile: jaga kotak nama grid 2 kolom nggak geser kiri */
+@media (max-width: 768px) {
+    .cl-team-inner.cl-team-ready .cl-member-tag {
+        transform: translateY(20px);
+    }
+    .cl-team-inner.cl-team-ready.is-inview .cl-member-tag {
+        transform: none;
+    }
+}
+
+/* Aksesibilitas: kalau perangkat mematikan animasi, langsung tampil utuh */
+@media (prefers-reduced-motion: reduce) {
+    .cl-hero-eyebrow,
+    .cl-hero-title,
+    .cl-hero-subpill,
+    .cl-hero-desc,
+    .cl-hero-btn-primary,
+    .cl-hero-btn-glass,
+    .lens-hero,
+    .cl-hero-stage {
+        animation: none;
+    }
+    .cl-reveal,
+    .cl-team-inner.cl-team-ready .cl-member-cutout,
+    .cl-team-inner.cl-team-ready .cl-member-tag {
+        opacity: 1 !important;
+        translate: none !important;
+        transition: none !important;
+    }
 }

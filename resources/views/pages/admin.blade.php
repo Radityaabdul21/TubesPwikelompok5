@@ -143,30 +143,57 @@
     </section>
 
 
-    {{-- Panel 2: Bank Kartu Materi (Set 6 & Set 12) --}}
+    {{-- Panel 2: Kartu Materi CN I–XII --}}
     <section id="materi" class="cl-section">
         <div class="cl-panel-navy">
             <div class="cl-panel-tab">Kartu Materi</div>
             <div class="cl-panel-cream">
                 <p class="text-center mb-4 fw-medium">
-                    Daftar kartu materi anatomi otak. Mode <strong>6 Kartu</strong> menggunakan 6 kartu inti, sedangkan mode <strong>12 Kartu</strong> memuat seluruh kartu.
+                    Katalog 12 saraf kranial yang dipindai di Cranial Lens. Pengertian tambahan hanya tampil di web.
                 </p>
 
+                @if (session('material_success'))
+                    <div class="alert alert-success" role="status">{{ session('material_success') }}</div>
+                @endif
+
+                @unless ($materialNotesAvailable)
+                    <div class="alert alert-info">Katalog dapat dibaca. Penyimpanan pengertian tambahan belum aktif.</div>
+                @endunless
+
                 <div class="row g-3">
-                    @foreach ($kartuMateri as $index => $card)
-                        <div class="col-sm-6 col-lg-4">
-                            <div class="cl-materi-card {{ $card['set'] === '12' ? 'is-extra' : '' }}">
-                                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                                    <span class="cl-role-pill mb-0">#{{ $index + 1 }} &middot; {{ $card['category'] }}</span>
-                                    <span class="{{ $card['set'] === '12' ? 'cl-mode-12' : 'cl-mode-6' }}">
-                                        {{ $card['set'] === '12' ? 'Set 12' : 'Set 6 & 12' }}
-                                    </span>
-                                </div>
-                                <h3 class="h6 fw-bold mb-1" style="color: var(--cl-text-navy);">{{ $card['name'] }}</h3>
-                                <p class="small mb-0" style="color: var(--cl-text-body); line-height: 1.5;">
-                                    {{ $card['desc'] }}
-                                </p>
-                            </div>
+                    @foreach ($kartuMateri as $number => $card)
+                        @php
+                            $note = $materialNotes[$number] ?? '';
+                            $formErrors = $errors->getBag('material-'.$number);
+                        @endphp
+                        <div class="col-sm-6 col-lg-4" id="materi-{{ $number }}">
+                            <article class="cl-materi-card">
+                                <span class="cl-role-pill mb-2">{{ $card['code'] }}</span>
+                                <h3 class="h6 fw-bold mb-1" style="color: var(--cl-text-navy);">{{ $card['title'] }}</h3>
+                                <p class="small mb-0" style="color: var(--cl-text-body);">{{ $card['function'] }}</p>
+
+                                @if ($note !== '')
+                                    <h4 class="h6 mt-3 mb-1">Pengertian tambahan</h4>
+                                    <p class="small text-break mb-0" style="white-space: pre-wrap;">{{ $note }}</p>
+                                @endif
+
+                                @if ($materialNotesAvailable)
+                                    <details class="mt-3" @if ($formErrors->any()) open @endif>
+                                        <summary class="fw-semibold">{{ $note === '' ? 'Tambah pengertian' : 'Edit pengertian' }}</summary>
+                                        <form class="mt-2" method="POST" action="{{ route('admin.materials.update', $number) }}">
+                                            @csrf
+                                            @method('PUT')
+                                            <label class="form-label small" for="explanation-{{ $number }}">Pengertian tambahan {{ $card['code'] }}</label>
+                                            <textarea class="form-control @if ($formErrors->has('explanation')) is-invalid @endif" id="explanation-{{ $number }}" name="explanation" rows="4" maxlength="4000" aria-describedby="explanation-hint-{{ $number }}">{{ $formErrors->any() ? old('explanation') : $note }}</textarea>
+                                            @if ($formErrors->has('explanation'))
+                                                <div class="invalid-feedback">{{ $formErrors->first('explanation') }}</div>
+                                            @endif
+                                            <div class="form-text" id="explanation-hint-{{ $number }}">Kosongkan lalu simpan untuk menghapus pengertian tambahan.</div>
+                                            <button class="btn btn-primary btn-sm mt-2" type="submit">Simpan</button>
+                                        </form>
+                                    </details>
+                                @endif
+                            </article>
                         </div>
                     @endforeach
                 </div>

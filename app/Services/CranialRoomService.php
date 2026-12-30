@@ -323,14 +323,20 @@ class CranialRoomService
                     $this->require(in_array($cards, [6, 12], true), 'Kartu awal harus 6 atau 12 per pemain.');
                     $state['total_cards'] = $cards;
                 }
+                $state['match_started_at_ms'] = $this->time();
+                $state['match_scanned_materials'] = [];
                 $this->startRound($state);
                 break;
             case 'scan':
                 $this->require($state['phase'] === 'await_scan' && $state['active_player_id'] === $player, 'Hanya penjawab aktif dapat memindai materi.');
+                $marker = $action['marker_id'] ?? '';
                 if ($this->isScanPackageMatch($state)) {
-                    $this->scanPackage($state, $player, $action['marker_id'] ?? '');
+                    $this->scanPackage($state, $player, $marker);
                 } else {
-                    $this->question($state, $action['marker_id'] ?? '');
+                    $this->question($state, $marker);
+                }
+                if (isset($state['match_scanned_materials'])) {
+                    $state['match_scanned_materials'][] = ['player_id' => $player, 'marker_id' => $marker];
                 }
                 break;
             case 'answer':
@@ -389,6 +395,7 @@ class CranialRoomService
                 $state['session_questions'] = [];
                 $state['session_resolved_instances'] = [];
                 $state['match_answer_reviews'] = [];
+                unset($state['match_started_at_ms'], $state['match_scanned_materials']);
                 foreach ($state['players'] as &$entry) {
                     $entry = $this->player($entry['id'], $entry['name']);
                 }
@@ -626,7 +633,7 @@ class CranialRoomService
         $state['match_answer_reviews'] = $reviews;
     }
 
-    private function resolveQuestion(array &$state, CranialRoom $room, string $notice, ?string $ownerPlayerId = null, string $status = 'skipped', ?string $selectedOptionId = null, int $pointsAwarded = 0): void
+    private function resolveQuestion(array &$state, CranialRoom $room, string $notice, ?string $ownerPlayerId = null, string $status = 'skipped', ?string $selectedOptionId = null, int $pointsAwarded = 0, ?int $resolvedAtMs = null): void
     {
         $this->recordAnswerReview($state, $ownerPlayerId, $status, $selectedOptionId, $pointsAwarded);
         if (! $this->isScanPackageMatch($state)) {
@@ -646,7 +653,7 @@ class CranialRoomService
         $completed = (int) ($state['questions_completed'] ?? 0);
         $limit = (int) ($state['question_limit'] ?? self::PACKAGE_QUESTION_LIMIT);
         if ($completed >= $limit) {
-            $this->finish($state, $room);
+            $this->finish($state, $room, $resolvedAtMs);
 
             return;
         }
@@ -714,7 +721,7 @@ class CranialRoomService
                 }
             } elseif ($state['phase'] === 'answer_primary') {
                 if (($state['answer_policy'] ?? null) === 'least_cards_only') {
-                    $this->resolveQuestion($state, $room, 'Waktu jawab habis. Soal selesai tanpa poin dan tanpa lemparan.', $state['active_player_id'] ?? null, 'timeout', null, 0);
+                    $this->resolveQuestion($state, $room, 'Waktu jawab habis. Soal selesai tanpa poin dan tanpa lemparan.', $state['active_player_id'] ?? null, 'timeout', resolvedAtMs: $expired);
                 } else {
                     $this->steal($state, $expired);
                 }
@@ -728,7 +735,7 @@ class CranialRoomService
         return $changed;
     }
 
-    private function finish(array &$state, CranialRoom $room): void
+    private function finish(array &$state, CranialRoom $room, ?int $finishedAtMs = null): void
     {
         $scores = array_column($state['players'], 'score');
         $winner = $scores[0] === $scores[1] ? null : $state['players'][$scores[0] > $scores[1] ? 0 : 1]['id'];
@@ -741,6 +748,11 @@ class CranialRoomService
         ];
         if (Schema::hasColumn('cranial_match_results', 'answer_reviews')) {
             $attributes['answer_reviews'] = array_values(is_array($state['match_answer_reviews'] ?? null) ? $state['match_answer_reviews'] : []);
+        }
+        if (Schema::hasColumns('cranial_match_results', ['duration_ms', 'scanned_materials'])) {
+            $startedAtMs = $state['match_started_at_ms'] ?? null;
+            $attributes['duration_ms'] = $startedAtMs === null ? null : max(0, ($finishedAtMs ?? $this->time()) - $startedAtMs);
+            $attributes['scanned_materials'] = $state['match_scanned_materials'] ?? null;
         }
         $result = CranialMatchResult::create($attributes);
         $state['result_id'] = $result->id;

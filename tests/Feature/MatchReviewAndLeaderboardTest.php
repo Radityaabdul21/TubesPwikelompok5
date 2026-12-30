@@ -136,10 +136,15 @@ class MatchReviewAndLeaderboardTest extends TestCase
             $this->assertSame('await_scan', $this->state($a)['phase']);
 
             // Scan response must NEVER leak answer keys or review history
-            $scanResp = $this->action($owner, 'scan', ['marker_id' => $step['marker']])->assertOk();
+            $this->action($owner === $a ? $b : $a, 'scan', ['marker_id' => $step['marker']])->assertUnprocessable();
+            $payload = $this->payload($owner, 'scan', ['marker_id' => $step['marker']]);
+            $scanResp = $this->withToken($owner['access_token'])->postJson("/api/rooms/{$a['room_id']}/actions", $payload)->assertOk();
+            $this->withToken($owner['access_token'])->postJson("/api/rooms/{$a['room_id']}/actions", $payload)
+                ->assertOk()->assertJsonPath('data.version', $scanResp->json('data.version'));
             $scanJson = $scanResp->getContent();
             $this->assertStringNotContainsString('correct_option', $scanJson);
             $this->assertStringNotContainsString('match_answer_reviews', $scanJson);
+            $this->assertStringNotContainsString('match_scanned_materials', $scanJson);
 
             foreach ($step['actions'] as $qIdx => $outcome) {
                 if ($outcome === 'correct') {
@@ -157,6 +162,9 @@ class MatchReviewAndLeaderboardTest extends TestCase
                     $this->travel(39)->seconds();
                     $this->assertSame('answer_primary', $this->state($owner)['phase']);
                     $this->travel(1)->seconds();
+                    if ($sessionIdx === 4 && $qIdx === 1) {
+                        $this->travel(8)->seconds(); // Late polling must not inflate the final duration.
+                    }
                     // Poll both clients to verify no duplicate record
                     $this->state($a);
                     $this->state($b);
@@ -241,6 +249,14 @@ class MatchReviewAndLeaderboardTest extends TestCase
         // Total stored review records strictly equals 10 (no duplicates)
         $stored = CranialMatchResult::query()->findOrFail($resultId);
         $this->assertCount(10, $stored->answer_reviews);
+        $this->assertSame(430000, $stored->duration_ms);
+        $this->assertSame([
+            ['player_id' => $a['player_id'], 'marker_id' => 'CN I'],
+            ['player_id' => $a['player_id'], 'marker_id' => 'CN II'],
+            ['player_id' => $b['player_id'], 'marker_id' => 'CN III'],
+            ['player_id' => $b['player_id'], 'marker_id' => 'CN IV'],
+            ['player_id' => $b['player_id'], 'marker_id' => 'CN V'],
+        ], $stored->scanned_materials);
 
         // Public leaderboard must NOT expose answer keys or internal room IDs
         $lbResp = $this->getJson('/api/leaderboard')->assertOk();
@@ -248,6 +264,7 @@ class MatchReviewAndLeaderboardTest extends TestCase
         $this->assertStringNotContainsString($a['room_id'], $lbRaw);
         $this->assertStringNotContainsString('correct_option', $lbRaw);
         $this->assertStringNotContainsString('answer_reviews', $lbRaw);
+        $this->assertStringNotContainsString('scanned_materials', $lbRaw);
         $this->assertStringNotContainsString($a['access_token'], $lbRaw);
 
         // After rematch returns room to lobby, review endpoint is locked again (409)

@@ -90,14 +90,76 @@ class AdminMatchHistoryTest extends TestCase
             ->assertViewHas('matches', function ($matches) use ($name): bool {
                 $match = $matches->first();
 
-                return array_keys($match) === ['id', 'match_index', 'recorded_at', 'players']
-                    && $match['players'][0] === ['name' => $name, 'score' => 20, 'outcome' => 'Kalah']
-                    && $match['players'][1] === ['name' => 'Beta & Teman', 'score' => 30, 'outcome' => 'Menang'];
+                return array_keys($match) === ['id', 'match_index', 'recorded_at', 'duration', 'players']
+                    && $match['duration'] === null
+                    && $match['players'][0] === ['name' => $name, 'score' => 20, 'outcome' => 'Kalah', 'scan_markers' => null]
+                    && $match['players'][1] === ['name' => 'Beta & Teman', 'score' => 30, 'outcome' => 'Menang', 'scan_markers' => null];
             });
         $this->assertSame($scores, $result->fresh()->scores);
         $this->assertSame(['total_cards' => 12, 'private' => 'ROOM_PRIVATE_SENTINEL'], $room->fresh()->state);
         $this->assertDatabaseCount('cranial_match_results', 1);
         $this->assertDatabaseCount('leaderboards', 0);
+    }
+
+    public function test_match_detail_shows_duration_and_the_scans_of_each_player(): void
+    {
+        $result = $this->makeMatchResult($this->room(), 1, [
+            ['id' => self::PLAYER_ONE, 'name' => 'Alpha', 'score' => 20],
+            ['id' => self::PLAYER_TWO, 'name' => 'Beta', 'score' => 30],
+        ]);
+        $result->update([
+            'duration_ms' => 3723500,
+            'scanned_materials' => [
+                ['player_id' => self::PLAYER_ONE, 'marker_id' => 'CN II'],
+                ['player_id' => self::PLAYER_TWO, 'marker_id' => 'CN III'],
+                ['player_id' => self::PLAYER_ONE, 'marker_id' => 'CN II'],
+            ],
+        ]);
+
+        $response = $this->actingAs($this->admin(), 'web')->get(route('admin'))
+            ->assertOk()
+            ->assertSeeText('01:02:03')
+            ->assertSeeText('Materi yang dipindai')
+            ->assertSee('CN II &middot; Optic', false)
+            ->assertViewHas('matches', function ($matches): bool {
+                $players = $matches->first()['players'];
+
+                return $players[0]['scan_markers'] === ['CN II', 'CN II']
+                    && $players[1]['scan_markers'] === ['CN III'];
+            });
+
+        $document = \Dom\HTMLDocument::createFromString($response->getContent());
+        $columns = $document->querySelectorAll('#sesi thead th');
+        $this->assertSame(
+            ['#', 'Pemain 1 & Skor', 'Pemain 2 & Skor', 'Durasi', 'Detail'],
+            array_map(static fn (\Dom\Element $column): string => $column->textContent, iterator_to_array($columns)),
+        );
+    }
+
+    public function test_only_admin_can_clear_all_public_scores_without_deleting_match_history(): void
+    {
+        $route = route('admin.leaderboard.clear');
+        $room = $this->room();
+        $result = $this->makeMatchResult($room, 1, [
+            ['id' => self::PLAYER_ONE, 'name' => 'Alpha', 'score' => 20],
+            ['id' => self::PLAYER_TWO, 'name' => 'Beta', 'score' => 30],
+        ]);
+        $result->update(['answer_reviews' => [['question_instance_id' => 'preserved']]]);
+        $this->getJson('/api/leaderboard')->assertOk()->assertJsonCount(2, 'data');
+        $this->deleteJson($route)->assertUnauthorized();
+        $this->actingAs(User::factory()->create(), 'web')->delete($route)->assertForbidden();
+        $this->getJson('/api/leaderboard')->assertOk()->assertJsonCount(2, 'data');
+
+        $this->actingAs($this->admin(), 'web')->delete($route)->assertRedirect(route('admin').'#sesi');
+        $this->getJson('/api/leaderboard')->assertOk()->assertJsonPath('data', []);
+        $this->get(route('admin'))->assertSeeText('Alpha');
+        $this->assertDatabaseCount('cranial_match_results', 1);
+        $this->assertSame([['question_instance_id' => 'preserved']], $result->fresh()->answer_reviews);
+
+        $this->makeMatchResult($room, 2, [['id' => self::PLAYER_ONE, 'name' => 'New result', 'score' => 10]], self::PLAYER_ONE);
+        $this->getJson('/api/leaderboard')->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.nama_pemain', 'New result');
     }
 
     #[TestWith([1, 'Player 21', 'Player 1', 20])]

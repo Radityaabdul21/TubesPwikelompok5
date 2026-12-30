@@ -2,12 +2,22 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class BrainMaterialApiTest extends TestCase
 {
     use RefreshDatabase;
+
+    private function actingAsAdmin(): self
+    {
+        config(['cranial_game.admin_emails' => ['admin@cranial.test']]);
+        $admin = User::query()->where('email', 'admin@cranial.test')->first()
+            ?? User::factory()->create(['email' => 'admin@cranial.test']);
+
+        return $this->actingAs($admin, 'web');
+    }
 
     public function test_it_can_create_list_show_update_and_delete_a_material(): void
     {
@@ -18,7 +28,7 @@ class BrainMaterialApiTest extends TestCase
             'description' => 'Mengatur perencanaan dan gerak sadar.',
         ];
 
-        $created = $this->postJson('/api/materials', $payload)
+        $created = $this->actingAsAdmin()->postJson('/api/materials', $payload)
             ->assertCreated()
             ->assertJsonPath('data.name', 'Lobus Frontal');
 
@@ -32,11 +42,11 @@ class BrainMaterialApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.category', 'Korteks');
 
-        $this->putJson("/api/materials/{$id}", ['card_set' => '12'])
+        $this->actingAsAdmin()->putJson("/api/materials/{$id}", ['card_set' => '12'])
             ->assertOk()
             ->assertJsonPath('data.card_set', '12');
 
-        $this->deleteJson("/api/materials/{$id}")
+        $this->actingAsAdmin()->deleteJson("/api/materials/{$id}")
             ->assertOk();
 
         $this->assertDatabaseMissing('brain_materials', ['id' => $id]);
@@ -44,7 +54,7 @@ class BrainMaterialApiTest extends TestCase
 
     public function test_it_validates_material_creation_payloads(): void
     {
-        $this->postJson('/api/materials', ['name' => ''])
+        $this->actingAsAdmin()->postJson('/api/materials', ['name' => ''])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['name', 'category', 'card_set', 'description']);
     }
@@ -57,6 +67,6 @@ class BrainMaterialApiTest extends TestCase
             ->assertOk()
             ->assertJsonCount(12, 'data');
 
-        $this->get('/admin')->assertOk();
+        $this->actingAsAdmin()->get('/admin')->assertOk();
     }
 }

@@ -37,16 +37,18 @@ php artisan serve --host=0.0.0.0 --port=8000
 | Materi Otak | `POST` | `/api/materials` | Tambah materi baru |
 | Materi Otak | `PUT` / `PATCH` | `/api/materials/{id}` | Ubah materi |
 | Materi Otak | `DELETE` | `/api/materials/{id}` | Hapus materi |
-| Bank Soal (Cards) | `GET` | `/api/cards` | Ambil semua soal kuis |
-| Bank Soal (Cards) | `GET` | `/api/cards/{id}` | Ambil detail 1 soal |
-| Bank Soal (Cards) | `POST` | `/api/cards` | Tambah soal baru |
-| Bank Soal (Cards) | `PUT` / `PATCH` | `/api/cards/{id}` | Ubah soal |
-| Bank Soal (Cards) | `DELETE` | `/api/cards/{id}` | Hapus soal |
-| Leaderboard | `GET` | `/api/leaderboard` | Ambil **Top 10** skor tertinggi (`total_poin` desc) |
-| Leaderboard | `POST` | `/api/leaderboard` | Kirim skor pemain selesai bermain |
-| Leaderboard | `DELETE` | `/api/leaderboard/{id}` | Hapus 1 entri skor |
+| Bank Soal Publik (v2) | `GET` | `/api/v2/cards` | Ambil semua soal publik (**selalu tanpa `jawaban_benar`**) |
+| Bank Soal (Cards legacy) | `GET` | `/api/cards`, `/api/cards/{id}` | Daftar/detail soal tanpa `jawaban_benar` secara default (dan selalu tanpa kunci di `staging`/`production`, termasuk bagi admin) |
+| Export Bank Soal Admin | `GET` | `/api/admin/cards` | Export JSON berkunci khusus sesi web admin (`Cache-Control: no-store, private`) |
+| Bank Soal (CRUD admin) | `POST`, `PUT`/`PATCH`, `DELETE` | `/api/cards`, `/api/cards/{id}` | Tambah/ubah/hapus soal (khusus sesi web admin + CSRF) |
+| Leaderboard | `GET` | `/api/leaderboard` | Ambil **Top 10** skor tertinggi (`total_poin` desc, publik) |
+| Leaderboard (admin) | `POST`, `DELETE` | `/api/leaderboard`, `/api/leaderboard/{id}` | Khusus sesi web admin + CSRF |
 
-> **Catatan:** Saat ini semua endpoint `/api/*` belum memakai autentikasi (tanpa token). Cocok untuk pengembangan lokal/demo, namun sebelum rilis publik sebaiknya ditambahkan autentikasi serta validasi skor di sisi server.
+> **Catatan (pasca-Batch A1, A2, L1):**
+> - Seluruh operasi tulis/hapus pada `materials`, `cards`, dan `leaderboard` serta `GET /api/admin/cards` dilindungi autentikasi sesi web admin (`auth:web` + `can:access-admin` + CSRF via grup `admin.api`).
+> - `GET /api/v2/cards` selalu tanpa `jawaban_benar`. `GET /api/cards` dan `GET /api/cards/{id}` juga tanpa `jawaban_benar` kecuali **`APP_ENV=local` DAN `CRANIAL_EXPOSE_LEGACY_CARD_KEYS=true`** (disertai `Cache-Control: no-store, private`); di `staging` dan `production` selalu tanpa kunci termasuk bagi admin.
+> - Endpoint room (`/api/rooms/*`) tetap memakai token anggota `Authorization: Bearer <token>`.
+> - Fixture Unity Editor mengambil file JSON hasil export `GET /api/admin/cards` yang disimpan di luar `Assets/`.
 
 ---
 
@@ -459,3 +461,77 @@ public class GameApiExample : MonoBehaviour
    - Pastikan membandingkan **teks isi pilihan** dengan `card.jawaban_benar` (mis. `"Olfactory"`), bukan huruf `"b"`.
 5. **Data materi masih kosong (`[]`)**
    - Jalankan `php artisan db:seed` di backend Laravel agar 12 data `BrainMaterial` terisi.
+
+---
+
+## 7. API room dua pemain — implementasi 28 Desember 2026
+
+API konten lama tetap dipertahankan. Rute baru di `routes/rooms.php` dipanggil dari `routes/api.php`.
+
+| Method | Endpoint | Fungsi |
+| --- | --- | --- |
+| POST | `/api/rooms` | Membuat room kapasitas dua pemain |
+| POST | `/api/rooms/join` | Bergabung dengan kode room |
+| GET | `/api/rooms/{room}/state` | Snapshot privat milik anggota terautentikasi |
+| POST | `/api/rooms/{room}/actions` | Aksi idempotent, termasuk UNO, scan, jawab dan rematch |
+
+### Identitas dan envelope
+
+Create: `{"name":"Alpha","total_cards":6}`. Join: `{"name":"Beta","code":"ABC123"}`; jangan mengirim mode 6/12 pada join. `total_cards: 0` di DTO join lama diterima sebagai bukan override.
+
+Create/join mengembalikan `{"data":{"room_id":"uuid","player_id":"uuid","access_token":"token-anggota","state":{...}}}`. Nama pemain bukan kredensial. Gunakan `Authorization: Bearer <access_token>` untuk state/actions. Token asli hanya dikembalikan saat penerimaan anggota; database menyimpan hash. Bukan sistem registrasi/login atau upload profil/foto.
+
+State/actions sukses: `{"data": snapshot}`. Snapshot memakai field Unity yang sudah ada: `room_id`, `code`, `version`, `server_time_ms`, `phase_ends_at_ms`, `phase`, `round_id`, `host_player_id`, `active_player_id`, `total_cards`, `players`, `uno`, `question`, `result_id`, `winner_player_id`, dan `notice`. Snapshot tangan memakai `Cache-Control: no-store`.
+
+### Aksi dan kebijakan pertandingan
+
+Setiap aksi membawa `action_id`, `expected_version`, `round_id` dan `type`. `answer`/`pass` juga membawa `question_instance_id`; `answer` memilih ID opsi A–D. Aksi yang tersedia:
+
+`ready`, `start`, `uno_play`, `uno_draw`, `uno_pass`, `scan`, `answer`, `pass`, `next_round`, `rematch`, `leave`.
+
+Contoh start: `{"action_id":"id-unik","expected_version":4,"round_id":null,"type":"start","total_cards":12,"question_limit":N}`. Ganti N dengan batas soal yang disepakati; N bukan literal JSON dan bukan jumlah kartu.
+
+- `6/12` adalah kartu awal **masing-masing pemain**. Create memakai default kompatibilitas 6; host memilih pembagian final pada start sesudah kedua pemain siap.
+- **Pembaruan 29 Desember 2026 (`scan_packages_v1`, dikonfirmasi pengguna):** pertandingan memakai **5 sesi scan berhasil × 2 soal berbeda = 10 soal total pertandingan bersama** (`config/cranial_game.php`: `match_policy = 'scan_packages_v1'`, `scan_session_limit = 5`, `questions_per_scan = 2`, `question_limit = 10`). `start.question_limit` kosong/`0` mengikuti policy server; nilai eksplisit yang bertentangan ditolak `422`.
+  - Snapshot publik menambahkan: `match_policy`, `scan_session_limit`, `questions_per_scan`, `question_limit`, `scan_sessions_completed` (0–5), `question_in_session` (0/1/2), `questions_completed` (0–10). Data paket privat (`session_questions`, `session_primary_player_id`, `session_marker_id`, `session_resolved_instances`, `correct_option`) tidak dikirim ke client.
+  - Alur: UNO hanya sebelum setiap sesi scan. Saat `scan` diterima, server menyalin 2 soal valid berbeda belum terpakai untuk CN tersebut dalam satu transaksi; bila kurang dari 2 soal valid tersedia, scan ditolak `422` tanpa mengubah progres/skor/`used_questions`.
+  - Pemilik hak scan (`session_primary_player_id`) menjadi penjawab utama kedua soal. Lemparan per soal tidak menambah hitungan soal dan tidak mengubah penjawab utama soal ke-2. `round_id` tetap sama untuk kedua soal; setiap soal punya `question_instance_id` berbeda.
+  - Pada `least_cards_only`, hanya penjawab sesi yang boleh memakai `next_round`, baik untuk soal 1→2 (tanpa UNO/scan ulang) maupun dari hasil soal 2 menuju sesi UNO berikutnya (`round_id` baru). Hak ini tetap miliknya setelah salah, lewati, atau waktu habis. Snapshot mengirim `can_continue_round` sesuai peminta. Room lama yang tidak memakai kebijakan ini tetap dilanjutkan host. Soal ke-10 langsung berstatus `finished` dan menyimpan satu `cranial_match_results`.
+  - Room lama yang sudah aktif tanpa `match_policy = 'scan_packages_v1'` tetap memakai cabang legacy sampai selesai; `rematch` berikutnya menggunakan policy baru.
+- **Aturan aktif (giliran 10 detik, soal 40 detik, `least_cards_only`, kartu 0 langsung scan):**
+  - `uno.turn_ends_at_ms`: setiap giliran UNO berbatas **10 detik** (`UNO_TURN_MS = 10000`); saat habis, server menarik satu kartu bila tersedia dan pemain belum menarik manual, lalu langsung memindahkan giliran tanpa mereset timer global 70/15 detik.
+  - Kartu `0`: bila tepat satu pemain mencapai **0 kartu**, fase UNO langsung berakhir ke `await_scan` (kedua timer dinolkan) dan pemain tersebut menjadi pemilik hak scan serta penjawab kedua soal; kondisi kedua tangan kosong masuk `rules_pending`.
+  - `answer_policy = 'least_cards_only'`: pada pertandingan baru hanya `session_primary_player_id` (pemenang hak scan) yang dapat menjawab kedua soal; salah/pass/timeout 40 detik langsung menyelesaikan soal tanpa poin dan **tanpa lemparan**. Pemain lain melihat panel `MENUNGGU` beserta hitung mundur. Room lama tanpa `answer_policy` tetap kompatibel pada jalur lemparan lama sampai selesai.
+- Baseline UNO mengikuti fixture yang sudah ada: deck klasik 108, pembuka angka, host mulai, Skip/Reverse dua pemain kembali ke pemain yang sama, penalti +2/+4 langsung tanpa stacking, +4 hanya jika tidak memegang warna aktif. Efek custom, deklarasi UNO/challenge belum ditambahkan. Kartu tengah **terbuka untuk kedua pemain** sejak awal; tangan lawan dan urutan draw pile tidak dikirim.
+- `uno_play` membawa `card_id`; Wild juga membawa `chosen_color`. `uno_draw` mengambil satu dari draw pile, bukan discard. Hanya kartu tarikan yang boleh dimainkan setelah draw; jika tidak cocok giliran pindah, jika cocok boleh main/lewati. Draw pile habis mendaur ulang discard kecuali top.
+- Timer kartu global 70 detik; jumlah seri menghasilkan perpanjangan 15 detik berulang. Setiap giliran UNO memiliki **10 detik**, ditentukan `uno.turn_ends_at_ms`. Saat habis, server menarik satu kartu jika pemain belum menarik manual dan kartu tersedia, lalu langsung memindahkan giliran. Kartu yang ditarik otomatis tidak bisa langsung dimainkan. Pemilihan kartu di layar tidak mereset waktu. Unity menampilkan dua bar dengan palet hijau/kuning yang sama, berlabel **Waktu permainan** dan **Waktu pilih kartu** di atas masing-masing track. Keduanya mengikuti jam server.
+- **Jika tepat satu tangan mencapai 0 kartu, fase UNO langsung selesai**: snapshot aksi kartu terakhir masuk `await_scan`, kedua deadline UNO nol, dan pemain yang habis kartunya menjadi penjawab utama paket. Tidak menunggu 70/15 detik dan tidak menarik kartu otomatis untuk mengisi ulang tangan kosong. GET state juga mengenali tangan kosong pada room yang sudah tersimpan. Scan/OCR tetap diperlukan untuk memilih dua soal sesuai CN; tidak mengarang soal atau melewati scan. Ini menyelesaikan fase UNO, bukan pertandingan 5×2: hasil akhir tetap setelah soal 10, dan baseline pembagian ulang pada sesi UNO berikutnya dipertahankan. Kondisi tidak wajar kedua tangan nol tidak memilih pemenang secara acak (`rules_pending`).
+- `scan.marker_id` adalah kode CN I–CN XII. Hanya pemain aktif dapat memindai; server mengambil soal valid yang belum dipakai dari tabel `cards` sesuai kode/nama. Tidak menerima `demo-optic` pada produksi atau mengganti soal kosong dengan soal palsu. Dua sampai empat opsi yang valid, kunci teks, dan poin positif diperlukan.
+- Pertandingan paket baru menyimpan `answer_policy: least_cards_only`: **hanya pemilik hak scan/pemain dengan kartu paling sedikit** yang menjawab kedua soal, masing-masing maksimal **40 detik**. Lawan hanya menunggu; UI lawan menyembunyikan soal/pilihan saat fase jawab dan menampilkan hitungan mundur dari `phase_ends_at_ms`. Salah/pass/timeout langsung menyelesaikan satu soal tanpa poin, **tanpa lemparan**. Resolusi soal ke-10 langsung menyimpan hasil akhir. GET/POST sama-sama menegakkan deadline. Room lama tanpa `answer_policy` tetap memakai jalur lemparan lama; rematch/start baru memakai aturan tanpa lemparan. Deadline yang sudah tersimpan tidak ditulis ulang.
+- Jawaban, poin dan hasil ditentukan server. Client tidak dapat mengirim skor bebas melalui aksi room. Hasil akhir disimpan sekali di tabel `cranial_match_results` beserta kolom opsional `answer_reviews` (migrasi baru `2026_12_30_000001_add_answer_reviews_to_cranial_match_results_table.php`, **belum dijalankan ke DB aktif**; diuji di SQLite `:memory:`).
+- **Ulasan Jawaban Pribadi:** `GET /api/rooms/{room}/results/{result}/review` (Bearer token anggota room, `Cache-Control: no-store`, khusus saat `phase === 'finished'` dan `result_id` cocok). Mengembalikan snapshot pertanyaan/pilihan saat soal dijawab, status (`correct`/`wrong`/`skipped`/`timeout`), `selected_option_id`, `correct_option_id`, dan `points_awarded` **hanya untuk soal yang menjadi tanggung jawab pemain peminta**. Kunci jawaban tidak pernah dikirim selama pertandingan. Pertandingan lama tanpa `answer_reviews` mengembalikan `reviews_available: false` dengan pesan `"Rincian jawaban tidak tersedia."` tanpa mengarang statistik.
+- **Snapshot `finished`:** respons `GET /api/rooms/{room}/state` dan hasil aksi terakhir menyertakan `result_summary` pribadi (`available`, `correct`, `wrong`, `skipped`, `timeout`) tanpa kunci jawaban.
+- **Leaderboard Publik (Opsi B — skor per pertandingan):** `GET /api/leaderboard` kini membaca langsung dari `cranial_match_results` (Top 10 skor individu dari kedua pemain pada pertandingan yang selesai). Tidak menggabungkan nama dan tidak mengakumulasi skor; nama yang sama boleh muncul berkali-kali. Urutan: `total_poin` tertinggi, lalu `created_at` terbaru, lalu urutan deterministik tetap (`id` DESC, `slot` ASC). Hanya menerbitkan `{ id, nama_pemain, total_poin, created_at }` (`id` = integer positif `1..10`, tanpa ID room internal, token, atau rincian jawaban) dengan `Cache-Control: no-store`. **Tabel `leaderboards` lama tetap dipertahankan tanpa perubahan data, namun pengelolaan manual pada tabel tersebut tidak lagi mengubah leaderboard publik.**
+- Rematch oleh host kembali ke lobby, mengosongkan skor/ready, tetapi versi room tetap meningkat. `leave` membatalkan pertandingan yang belum selesai tanpa mengarang pemenang forfeit. Disconnect/rejoin setelah proses aplikasi mati, expiry/retensi room dan forfeit tetap memerlukan kebijakan lanjutan.
+
+### Retry, otorisasi dan rate-limit
+
+Urutan aksi: token/keanggotaan → receipt pemain+action_id → versi/ronde/deadline → aturan → commit snapshot+receipt. Retry payload sama mengembalikan acknowledgement yang sama meskipun expected_version lama; payload berbeda dengan ID lama ditolak 409. Fingerprint receipt menormalisasi key opsional bernilai `null` dan nilai default `0` pada `total_cards`/`question_limit` agar payload yang semantik sama tetap idempoten, sementara perubahan nilai nyata tetap ditolak 409. Seluruh respons error `/api/rooms*` (termasuk `401`/`403`/`404`/`409`/`422`/`429`) menyertakan `Cache-Control: no-store`. Aksi `leave` pada status `cancelled`/`finished` bersifat idempoten no-op (tidak menaikkan `version` atau mengubah pemenang/hasil).
+
+- 401: token hilang/tidak valid; 403: token bukan anggota room tersebut.
+- 409: room penuh, versi/ronde berubah, atau ID aksi dipakai untuk payload berbeda.
+- 422: payload/aksi/fase tidak sah atau kebijakan akhir belum ditetapkan. Penolakan giliran anggota sah memakai 422 sehingga Unity tidak salah mengunci autentikasinya.
+- 429: rate limit. Budget per IP dipisah: entry 30/menit, state 240/menit, action 120/menit; polling tidak menghabiskan budget create/join.
+- Perubahan room memakai transaksi dan row lock; slot anggota, receipt dan hasil mempunyai constraint unik. Uji konkurensi MySQL/dua HP masih diperlukan; tes SQLite tidak membuktikan semua perilaku locking mesin database produksi.
+
+**Batas kompatibilitas (diperbarui pasca-Batch L1):** `GET /api/v2/cards` selalu tanpa kunci jawaban. `GET /api/cards` dan `GET /api/cards/{id}` kini juga tanpa kunci jawaban secara default (dan selalu tanpa kunci di `staging`/`production`, termasuk bagi admin yang sedang login); kunci hanya dapat diakses melalui `GET /api/admin/cards` (sesi web admin + `no-store`) atau pengecualian lokal eksplisit (`APP_ENV=local` **dan** `CRANIAL_EXPOSE_LEGACY_CARD_KEYS=true`). Operasi tulis/hapus `materials`, `cards`, dan `leaderboard` juga sudah dilindungi `admin.api`. Hasil room tetap disimpan sekali pada `cranial_match_results` dan tidak otomatis dipublikasikan ke leaderboard lama.
+
+### Migrasi dan pengujian
+
+Migrasi baru `2026_12_28_083820_create_cranial_room_tables.php` hanya menambahkan empat tabel room/member/receipt/result. Tidak mengubah data `cards`, `brain_materials`, `leaderboards`, atau file `.env`. Menjalankan rollback migrasi baru akan menghapus data pada empat tabel tersebut; jangan rollback sembarangan.
+
+Dependensi yang terpasang memerlukan **PHP >=8.4** menurut Composer platform check. Laragon yang ditemukan menyediakan PHP 8.3; pengujian menggunakan runtime PHP 8.4 portable, tanpa mengganti Laragon/PATH atau menonaktifkan platform check. Gunakan PHP yang kompatibel untuk server dan Artisan.
+
+Verifikasi: 35 tes Laravel/613 assertion dan formatter Pint lulus. Smoke HTTP nyata memakai SQLite sementara khusus tes; snapshot host/guest diterima DTO/validator Unity. Setelah izin tool, migrasi empat tabel baru sudah diterapkan pada database aktif dan tercatat Ran, tanpa seed; GET bank soal tetap 59. Smoke test pertandingan tidak menulis data ke database aktif. Server PHP 8.4 lokal telah dinyalakan hanya di loopback untuk Unity Editor, tanpa membuka LAN/firewall. Dua HP, HTTPS/LAN, kamera/OCR sesudah UNO, restart/resume dan MySQL concurrency belum diuji.
+
+Migrasi baru pada database lokal yang dikonfigurasi sudah dijalankan secara sengaja setelah izin. Pada instalasi lain, tinjau/backup dahulu sebelum menjalankan migrasi tersebut dengan PHP >=8.4. Origin room untuk Editor sudah diisi pada `Assets/Data/CranialPollingConfig.asset`; jangan menggandakan `/api`. Transport room Unity saat ini menerima HTTPS (HTTP loopback hanya pada Editor), sehingga akses dua HP membutuhkan endpoint HTTPS yang sesuai atau perubahan kebijakan HTTP development yang eksplisit—bukan memakai localhost HP sebagai laptop.

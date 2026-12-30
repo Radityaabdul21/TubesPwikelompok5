@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\QuizQuestionController;
 use App\Models\BrainMaterial;
 use App\Models\Card;
+use App\Models\CranialMatchResult;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -28,124 +31,106 @@ Route::get('/', function () {
         [
             'platform' => 'Android Mobile',
             'icon' => 'bi-android2',
-            'version' => 'v1.0',
-            'note' => 'Paket instalasi (.apk) untuk dimainkan langsung di HP Android.',
-            'url' => 'https://example.com/cranial-lens-android', // ganti dengan link asli
+            'version' => null,
+            'note' => 'Paket Android sedang dipersiapkan untuk pengujian dan belum tersedia untuk diunduh.',
+            'url' => null,
             'label' => 'Download Android',
         ],
     ];
 
-    $team = [
-        [
-            'name' => 'Radot',
-            'initials' => 'RD',
-            'role' => 'Frontend Web',
-            'task' => 'Merancang dan membangun antarmuka web Cranial Lens.',
-        ],
-        [
-            'name' => 'Sugiono',
-            'initials' => 'A2',
-            'role' => 'Game Programmer',
-            'task' => 'Logika permainan, kuis, dan sistem skor.',
-        ],
-        [
-            'name' => 'Rezaoditore',
-            'initials' => 'A3',
-            'role' => 'UI/UX & Aset Visual',
-            'task' => 'Desain tampilan aplikasi dan aset ilustrasi otak.',
-        ],
-        [
-            'name' => 'GenderuwoXGenkx45',
-            'initials' => 'A4',
-            'role' => 'Materi & Audio',
-            'task' => 'Penyusunan konten edukasi serta efek suara game.',
-        ],
-        [
-            'name' => 'TuyulSalto27',
-            'initials' => 'Kontolll',
-            'role' => 'Materi & Audio',
-            'task' => 'Penyusunan konten edukasi serta efek suara game.',
-        ],
-        [
-            'name' => 'TimingPengapian74',
-            'initials' => 'A4',
-            'role' => 'Materi & Audio',
-            'task' => 'Penyusunan konten edukasi serta efek suara game.',
-        ],
-    ];
+    $gameplayPreviewUrl = is_file(public_path('images/preview.png')) ? asset('images/preview.png') : null;
 
-    return view('pages.home', compact('features', 'downloads', 'team'));
+    return view('pages.home', compact('features', 'downloads', 'gameplayPreviewUrl'));
 })->name('home');
 
-Route::post('/admin/questions', [QuizQuestionController::class, 'store'])
-    ->name('admin.questions.store');
+Route::get('/admin/login', [AdminAuthController::class, 'create'])
+    ->name('admin.login');
+Route::post('/admin/login', [AdminAuthController::class, 'store'])
+    ->middleware('throttle:5,1,cranial-admin-login')
+    ->name('admin.login.store');
+Route::post('/admin/logout', [AdminAuthController::class, 'destroy'])
+    ->middleware('auth:web')
+    ->name('admin.logout');
 
-Route::get('/admin', function () {
-    $kartuMateri = BrainMaterial::query()
-        ->orderBy('id')
-        ->get()
-        ->map(fn (BrainMaterial $material) => [
-            'id' => $material->id,
-            'name' => $material->name,
-            'category' => $material->category,
-            'set' => $material->card_set,
-            'desc' => $material->description,
-        ])
-        ->all();
+Route::middleware(['auth:web', 'can:access-admin'])->group(function (): void {
+    Route::post('/admin/questions', [QuizQuestionController::class, 'store'])
+        ->name('admin.questions.store');
 
-    $questions = Card::query()
-        ->latest()
-        ->limit(50)
-        ->get();
+    Route::put('/admin/questions/{question}', [QuizQuestionController::class, 'update'])
+        ->whereNumber('question')
+        ->name('admin.questions.update');
+    Route::delete('/admin/questions/{question}', [QuizQuestionController::class, 'destroy'])
+        ->whereNumber('question')
+        ->name('admin.questions.destroy');
 
-    $matches = [
-        [
-            'id' => 1,
-            'date' => '20 Des 2026',
-            'player1' => 'Raka',
-            'score1' => 120,
-            'player2' => 'Bima',
-            'score2' => 80,
-            'cards' => 6,
-            'timer' => '01:45',
-            'materials' => ['Lobus Frontal', 'Lobus Parietal', 'Lobus Temporal', 'Lobus Oksipital', 'Cerebellum', 'Brainstem'],
-        ],
-        [
-            'id' => 2,
-            'date' => '20 Des 2026',
-            'player1' => 'Dina',
-            'score1' => 180,
-            'player2' => 'Sari',
-            'score2' => 220,
-            'cards' => 12,
-            'timer' => '03:18',
-            'materials' => array_column($kartuMateri, 'name'),
-        ],
-        [
-            'id' => 3,
-            'date' => '19 Des 2026',
-            'player1' => 'Andi',
-            'score1' => 100,
-            'player2' => 'Fajar',
-            'score2' => 100,
-            'cards' => 6,
-            'timer' => '02:05',
-            'materials' => ['Lobus Frontal', 'Lobus Parietal', 'Lobus Temporal', 'Lobus Oksipital', 'Cerebellum', 'Brainstem'],
-        ],
-        [
-            'id' => 4,
-            'date' => '18 Des 2026',
-            'player1' => 'Nadia',
-            'score1' => 240,
-            'player2' => 'Gilang',
-            'score2' => 160,
-            'cards' => 12,
-            'timer' => '02:54',
-            'materials' => array_column($kartuMateri, 'name'),
-        ],
-    ];
+    Route::get('/admin', function (Request $request) {
+        $editingQuestion = null;
+        $selectedAnswer = '';
+        if ($request->has('edit_question')) {
+            $input = $request->validate(['edit_question' => ['required', 'integer', 'min:1']]);
+            $editingQuestion = Card::query()->findOrFail($input['edit_question']);
+            foreach (['a', 'b', 'c', 'd'] as $letter) {
+                if ($editingQuestion->{'pilihan_'.$letter} === $editingQuestion->jawaban_benar) {
+                    $selectedAnswer = $letter;
+                    break;
+                }
+            }
+        }
+        $kartuMateri = BrainMaterial::query()
+            ->orderBy('id')
+            ->get()
+            ->map(fn (BrainMaterial $material) => [
+                'id' => $material->id,
+                'name' => $material->name,
+                'category' => $material->category,
+                'set' => $material->card_set,
+                'desc' => $material->description,
+            ])
+            ->all();
 
-    $cranialNerves = QuizQuestionController::CRANIAL_NERVES;
+        $questions = Card::query()
+            ->latest()
+            ->orderByDesc('id')
+            ->paginate(20, ['*'], 'questions_page')
+            ->withQueryString()
+            ->fragment('soal');
 
-    return view('pages.admin', compact('matches', 'kartuMateri', 'questions', 'cranialNerves'));
-})->name('admin');
+        $matches = CranialMatchResult::query()
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(20, ['id', 'match_index', 'winner_player_id', 'scores', 'created_at'], 'matches_page')
+            ->fragment('sesi')
+            ->through(static function (CranialMatchResult $result): array {
+                $scores = is_array($result->scores) ? array_values($result->scores) : [];
+                $knownWinner = $result->winner_player_id === null
+                    || in_array($result->winner_player_id, array_column($scores, 'id'), true);
+                $players = [];
+
+                foreach ([0, 1] as $slot) {
+                    $player = is_array($scores[$slot] ?? null) ? $scores[$slot] : [];
+                    $playerId = $player['id'] ?? null;
+                    $outcome = ! $knownWinner || ! is_string($playerId) ? 'Belum tercatat'
+                        : ($result->winner_player_id === null ? 'Seri'
+                            : ($result->winner_player_id === $playerId ? 'Menang' : 'Kalah'));
+                    $players[] = [
+                        'name' => is_string($player['name'] ?? null) ? $player['name'] : 'Belum tercatat',
+                        'score' => is_int($player['score'] ?? null) && $player['score'] >= 0 ? $player['score'] : null,
+                        'outcome' => $outcome,
+                    ];
+                }
+
+                return [
+                    'id' => $result->id,
+                    'match_index' => $result->match_index,
+                    'recorded_at' => $result->created_at?->format('d M Y H:i T') ?? 'Belum tercatat',
+                    'players' => $players,
+                ];
+            });
+        $drawCount = CranialMatchResult::query()->whereNull('winner_player_id')->count();
+
+        $cranialNerves = QuizQuestionController::CRANIAL_NERVES;
+
+        return response()->view('pages.admin', compact('matches', 'drawCount', 'kartuMateri', 'questions', 'cranialNerves', 'editingQuestion', 'selectedAnswer'))
+            ->header('Cache-Control', 'no-store, private');
+    })->name('admin');
+});

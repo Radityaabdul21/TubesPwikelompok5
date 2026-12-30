@@ -2,6 +2,32 @@
 
 @section('title', 'Cranial Lens - Game Edukasi Anatomi Otak')
 
+@push('styles')
+<style>
+    @media (max-width: 575.98px) {
+        #clTopbar {
+            max-width: 100%;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        #clTopbar .cl-topbar-links {
+            min-width: 0;
+            max-width: 100%;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        #clTopbar .cl-topbar-links a,
+        #clTopbar.is-scrolled .cl-topbar-links a {
+            font-size: 0.875rem;
+            padding: 0.5rem 0.65rem;
+        }
+        #clTopbar.is-scrolled .cl-topbar-brand {
+            max-width: 100%;
+            padding: 0.4rem 0.75rem;
+        }
+    }
+</style>
+@endpush
 @section('content')
     {{-- Navigasi cepat --}}
     <nav class="cl-topbar" id="clTopbar" aria-label="Navigasi halaman">
@@ -143,15 +169,14 @@
                     </div>
                     <div class="col-lg-6">
                         <div class="cl-preview-box">
-                            <img
-                                src="{{ asset('images/preview.png') }}"
-                                alt="Tangkapan layar game Cranial Lens"
-                                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
-                            >
-                            <div class="cl-preview-fallback">
-                                <i class="bi bi-image fs-1 d-block mb-2"></i>
-                                Simpan screenshot gameplay di <code>public/images/preview.png</code>
-                            </div>
+                            @if ($gameplayPreviewUrl)
+                                <img src="{{ $gameplayPreviewUrl }}" alt="Tangkapan layar game Cranial Lens">
+                            @else
+                                <div class="cl-preview-fallback" style="display: block;" role="status">
+                                    <i class="bi bi-image fs-1 d-block mb-2" aria-hidden="true"></i>
+                                    Pratinjau permainan belum tersedia.
+                                </div>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -179,7 +204,7 @@
             <div class="cl-panel-tab">Download Game</div>
             <div class="cl-panel-cream">
                 <p class="text-center mb-4 fw-medium">
-                    Unduh file APK berikut untuk mulai memainkan Cranial Lens di HP Android.
+                    Paket Android akan tersedia di halaman ini setelah siap dibagikan.
                 </p>
 
                 <div class="row g-4 justify-content-center">
@@ -191,18 +216,18 @@
                                         <i class="bi {{ $dl['icon'] }}"></i>
                                     </div>
                                     <h3 class="h5 fw-bold mb-1" style="color: var(--cl-text-navy);">{{ $dl['platform'] }}</h3>
-                                    <span class="cl-role-pill">Versi {{ $dl['version'] }}</span>
+                                    <span class="cl-role-pill">{{ $dl['version'] ? 'Versi '. $dl['version'] : 'Belum dirilis' }}</span>
                                     <p class="small mb-0">{{ $dl['note'] }}</p>
                                 </div>
-                                <a
-                                    href="{{ $dl['url'] }}"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="cl-btn-green w-100"
-                                >
-                                    <i class="bi bi-download"></i>
-                                    {{ $dl['label'] }}
-                                </a>
+                                @if ($dl['url'])
+                                    <a href="{{ $dl['url'] }}" target="_blank" rel="noopener noreferrer" class="cl-btn-green w-100">
+                                        <i class="bi bi-download"></i>{{ $dl['label'] }}
+                                    </a>
+                                @else
+                                    <button type="button" class="cl-btn-green w-100" disabled aria-disabled="true">
+                                        <i class="bi bi-clock-history"></i>Belum tersedia
+                                    </button>
+                                @endif
                             </div>
                         </div>
                     @endforeach
@@ -221,7 +246,7 @@
         // Orang besar di belakang -> kotak melayang di atas kepala (tx: 50, ty: 94)
         // Mau pindah ke tengah dada hoodie? Ubah ty jadi 47
         [
-            'id' => 1, 'nama' => 'Raditya Abdul Rafid', 'peran' => 'Project Lead, Frontend Game, API, & Backend Website',
+            'id' => 1, 'nama' => 'Raditya Abdul Rafid', 'peran' => 'Project Lead, Frontend Game, API, UI Game',
             'foto' => 'anggota-1.png',
             'x' => 50, 'y' => 18, 'w' => 76, 'z' => 1,
             'tx' => 50, 'ty' => 94, 'is_lead' => true,
@@ -262,7 +287,6 @@
 @endphp
 
 <section id="tim" class="cl-team-full cl-team-wrap">
-    <section id="tim" class="cl-team-full cl-team-wrap">
     <!-- Layer hiasan background (aman, tidak bisa diklik & tidak bikin scrollbar) -->
     <div class="cl-team-bg" aria-hidden="true">
         <div class="cl-team-glow"></div>
@@ -311,27 +335,6 @@
         </div>
     </div>
 </section>
-    
-</section>
-
-<div class="cl-team-wrap" id="clTeamWrap">
-    <!-- Panggung formasi 1 belakang + 5 V -->
-    <div class="cl-team-stage">
-        @foreach ($anggota as $m)
-            <img
-                src="{{ asset('images/team/' . $m['foto']) }}"
-                alt="{{ $m['nama'] }} - {{ $m['peran'] }}"
-                class="cl-member-cutout"
-                data-member="{{ $m['id'] }}"
-                draggable="false"
-                style="--x: {{ $m['x'] }}%; --y: {{ $m['y'] }}%; --w: {{ $m['w'] }}%; --z: {{ $m['z'] }};"
-            >
-        @endforeach
-    </div>
-
-    <!-- Kontener nama, peran & deskripsi (2 baris x 3 kolom) -->
-    
-</div>
 
     <footer class="cl-footer-pill">
         &copy; {{ date('Y') }} Cranial Lens &middot; Kelompok 5

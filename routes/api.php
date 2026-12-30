@@ -5,13 +5,28 @@ use App\Http\Controllers\Api\CardApiController;
 use App\Http\Controllers\Api\LeaderboardApiController;
 use Illuminate\Support\Facades\Route;
 
-// Endpoint materi otak
-Route::apiResource('materials', BrainMaterialApiController::class);
+// Endpoint materi otak (baca publik, tulis/hapus khusus admin)
+Route::apiResource('materials', BrainMaterialApiController::class)->only(['index', 'show']);
+Route::apiResource('materials', BrainMaterialApiController::class)
+    ->only(['store', 'update', 'destroy'])
+    ->middleware('admin.api');
 
-// Endpoint Kartu (GET, POST, PUT, DELETE)
-Route::apiResource('cards', CardApiController::class);
+// Endpoint Kartu (baca publik sementara menunggu transisi kunci jawaban, tulis/hapus khusus admin)
+Route::apiResource('cards', CardApiController::class)->only(['index', 'show']);
+Route::apiResource('cards', CardApiController::class)
+    ->only(['store', 'update', 'destroy'])
+    ->middleware('admin.api');
 
-// Endpoint Leaderboard
+// Endpoint Leaderboard publik (Top 10 dari cranial_match_results; tulis/hapus tabel legacy khusus admin)
 Route::get('/leaderboard', [LeaderboardApiController::class, 'index']);
-Route::post('/leaderboard', [LeaderboardApiController::class, 'store']);
-Route::delete('/leaderboard/{id}', [LeaderboardApiController::class, 'destroy']);
+Route::middleware('admin.api')->group(function (): void {
+    Route::post('/leaderboard', [LeaderboardApiController::class, 'store']);
+    Route::delete('/leaderboard/{id}', [LeaderboardApiController::class, 'destroy']);
+});
+
+Route::get('/v2/cards', [CardApiController::class, 'publicIndex'])->name('cards.public.index');
+Route::middleware('admin.api')->group(function (): void {
+    Route::get('/admin/cards', [CardApiController::class, 'adminExport'])->name('admin.cards.export');
+});
+
+require __DIR__.'/rooms.php';

@@ -9,40 +9,48 @@
         <a href="#sesi">Data Match</a>
         <a href="#materi">Kartu Materi</a>
         <a href="#soal">Bank Soal</a>
+        <form method="POST" action="{{ route('admin.logout') }}" class="d-inline">
+            @csrf
+            <button
+                type="submit"
+                class="btn btn-link text-white text-decoration-none fw-semibold px-3 py-1 rounded-pill"
+                style="font-size: 0.95rem;"
+            >
+                <i class="bi bi-box-arrow-right me-1"></i>Keluar
+            </button>
+        </form>
     </nav>
 
     {{-- Header halaman admin --}}
     <header class="cl-admin-header">
         <h1 class="cl-title mb-2">PANEL ADMIN</h1>
         <p class="cl-subtitle mx-auto mb-0">
-            Pantau nama Player 1 &amp; Player 2, total skor, mode kartu (6 / 12), timer, kartu materi, serta status WIN / LOSE.
+            Pantau hasil pertandingan yang tersimpan di server dan kelola bank soal serta materi.
         </p>
     </header>
 
-    {{-- Panel 1: Riwayat Pertandingan & Kontrol Sesi --}}
+    {{-- Panel 1: Riwayat pertandingan server, hanya-baca --}}
     <section id="sesi" class="cl-section">
         <div class="cl-panel-navy">
             <div class="cl-panel-tab">Data Pertandingan</div>
             <div class="cl-panel-cream">
-
-                {{-- Ringkasan angka --}}
                 <div class="row g-3 mb-4">
                     <div class="col-6 col-md-3">
                         <div class="cl-stat-card">
-                            <div class="cl-stat-value" id="statTotal">0</div>
-                            <div class="cl-stat-label">Total Sesi</div>
+                            <div class="cl-stat-value" id="statTotal">{{ $matches->total() }}</div>
+                            <div class="cl-stat-label">Hasil Tersimpan</div>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="cl-stat-card">
-                            <div class="cl-stat-value" id="statMode6">0</div>
-                            <div class="cl-stat-label">Mode 6 Kartu</div>
+                            <div class="cl-stat-value">{{ $drawCount }}</div>
+                            <div class="cl-stat-label">Hasil Seri</div>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="cl-stat-card">
-                            <div class="cl-stat-value" id="statMode12">0</div>
-                            <div class="cl-stat-label">Mode 12 Kartu</div>
+                            <div class="cl-stat-value" id="statShown">{{ $matches->count() }}</div>
+                            <div class="cl-stat-label">Terlihat di Halaman Ini</div>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
@@ -53,64 +61,87 @@
                     </div>
                 </div>
 
-                {{-- Bar kontrol: filter kartu 6/12, cari nama, tombol tambah --}}
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <button type="button" class="cl-filter-pill active" data-filter="all">Semua</button>
-                        <button type="button" class="cl-filter-pill" data-filter="6">6 Kartu</button>
-                        <button type="button" class="cl-filter-pill" data-filter="12">12 Kartu</button>
-                    </div>
-
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <div class="position-relative">
-                            <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
-                            <input
-                                type="text"
-                                id="searchPlayer"
-                                class="cl-search-input"
-                                placeholder="Cari nama player..."
-                            >
-                        </div>
-                        <button
-                            type="button"
-                            class="cl-btn-green py-2 px-3"
-                            style="min-height: 42px; font-size: 0.95rem;"
-                            data-bs-toggle="modal"
-                            data-bs-target="#addMatchModal"
-                        >
-                            <i class="bi bi-plus-circle-fill"></i>
-                            Tambah Sesi
-                        </button>
+                    <span class="cl-role-pill mb-0"><i class="bi bi-lock-fill me-1"></i>Riwayat hanya-baca</span>
+                    <div class="position-relative">
+                        <label for="searchPlayer" class="visually-hidden">Cari nama pemain di halaman ini</label>
+                        <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
+                        <input type="search" id="searchPlayer" class="cl-search-input" placeholder="Cari nama di halaman ini...">
                     </div>
                 </div>
 
-                {{-- Tabel data pertandingan --}}
                 <div class="cl-table-wrap">
                     <div class="table-responsive">
                         <table class="table cl-table">
                             <thead>
                                 <tr>
                                     <th>#</th>
-                                    <th>Player 1 &amp; Skor</th>
-                                    <th>Player 2 &amp; Skor</th>
+                                    <th>Pemain 1 &amp; Skor</th>
+                                    <th>Pemain 2 &amp; Skor</th>
                                     <th class="text-center">Kartu</th>
-                                    <th class="text-center">Timer</th>
-                                    <th>Kartu Materi</th>
-                                    <th class="text-center">Aksi</th>
+                                    <th class="text-center">Durasi</th>
+                                    <th>Materi</th>
+                                    <th class="text-center">Detail</th>
                                 </tr>
                             </thead>
-                            <tbody id="matchTableBody"></tbody>
+                            <tbody id="matchTableBody">
+                                @forelse ($matches as $index => $match)
+                                    <tr data-match-row data-search="{{ $match['players'][0]['name'].' '.$match['players'][1]['name'] }}">
+                                        <td class="fw-semibold">{{ $matches->firstItem() + $index }}</td>
+                                        @foreach ($match['players'] as $player)
+                                            <td>
+                                                <div class="fw-bold">{{ $player['name'] }}</div>
+                                                <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                                                    <span class="cl-score-num">{{ $player['score'] ?? '—' }}{{ $player['score'] !== null ? ' pts' : '' }}</span>
+                                                    <span class="{{ match ($player['outcome']) { 'Menang' => 'cl-badge-win', 'Kalah' => 'cl-badge-lose', default => 'cl-badge-draw' } }}">{{ $player['outcome'] }}</span>
+                                                </div>
+                                            </td>
+                                        @endforeach
+                                        <td class="text-center"><span class="text-muted" title="Belum tercatat pada hasil">—</span></td>
+                                        <td class="text-center"><span class="text-muted" title="Belum tercatat pada hasil">—</span></td>
+                                        <td><span class="small text-muted">Belum tercatat</span></td>
+                                        <td class="text-center">
+                                            <button type="button" class="cl-btn-mini cl-btn-detail" data-match-template="match-detail-{{ $match['id'] }}" aria-label="Lihat detail pertandingan">
+                                                <i class="bi bi-eye-fill"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="7" class="text-center py-4 text-muted">Belum ada hasil pertandingan tersimpan.</td></tr>
+                                @endforelse
+                                <tr id="matchSearchEmpty" hidden><td colspan="7" class="text-center py-4 text-muted">Tidak ada nama yang cocok di halaman ini.</td></tr>
+                            </tbody>
                         </table>
                     </div>
                 </div>
 
+                <div class="mt-3">{{ $matches->onEachSide(1)->links('pagination::bootstrap-5') }}</div>
                 <p class="small text-center mt-3 mb-0 opacity-75">
-                    <i class="bi bi-info-circle-fill me-1"></i>
-                    Data di atas masih simulasi lokal di frontend; perubahan dari tombol Tambah/Hapus akan kembali ke awal saat halaman di-refresh sebelum disambungkan ke database/API.
+                    Hasil akhir berasal dari server. Informasi mode kartu, durasi, dan materi belum tersedia pada riwayat ini.
                 </p>
+
+                @foreach ($matches as $match)
+                    <template id="match-detail-{{ $match['id'] }}">
+                        <p class="small mb-2"><i class="bi bi-calendar3 me-1"></i>Tercatat: {{ $match['recorded_at'] }}</p>
+                        <p class="small text-break mb-3">ID: {{ $match['id'] }} &middot; Pertandingan ke-{{ $match['match_index'] }}</p>
+                        <div class="row g-3 mb-3">
+                            @foreach ($match['players'] as $player)
+                                <div class="col-md-6">
+                                    <div class="cl-inner-card">
+                                        <h4 class="h6 fw-bold text-break">{{ $player['name'] }}</h4>
+                                        <div class="cl-stat-value">{{ $player['score'] ?? '—' }}{{ $player['score'] !== null ? ' pts' : '' }}</div>
+                                        <span>{{ $player['outcome'] }}</span>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                        <p class="small text-muted mb-0">Mode kartu, durasi, dan materi: belum tercatat. Hasil ini tidak dapat diubah dari halaman admin.</p>
+                    </template>
+                @endforeach
             </div>
         </div>
     </section>
+
 
     {{-- Panel 2: Bank Kartu Materi (Set 6 & Set 12) --}}
     <section id="materi" class="cl-section">
@@ -163,12 +194,18 @@
                 @endif
 
                 <p class="text-center mb-4 fw-medium">
-                    Tambahkan pertanyaan pilihan ganda di sini. Soal akan tersimpan di database dan dapat diambil Unity melalui endpoint <code>GET /api/cards</code>.
+                    Tambahkan, edit, atau hapus pertanyaan pilihan ganda di sini. Soal tersimpan dapat dibaca Unity melalui endpoint publik <code>GET /api/v2/cards</code> tanpa kunci jawaban.
                 </p>
 
-                <form method="POST" action="{{ route('admin.questions.store') }}" class="cl-materi-card mb-4">
+                <form method="POST" action="{{ $editingQuestion ? route('admin.questions.update', $editingQuestion) : route('admin.questions.store') }}" class="cl-materi-card mb-4" id="questionForm">
                     @csrf
-                    <h2 class="h5 fw-bold mb-3">Tambah Soal</h2>
+                    @if ($editingQuestion)
+                        @method('PUT')
+                    @endif
+                    <h2 class="h5 fw-bold mb-3">{{ $editingQuestion ? 'Edit Soal #'.$editingQuestion->id : 'Tambah Soal' }}</h2>
+                    @if ($editingQuestion)
+                        <p class="text-muted small">Minimal dua pilihan harus diisi. Jawaban benar harus menunjuk pilihan yang terisi.</p>
+                    @endif
 
                     <div class="row g-3">
                         <div class="col-md-4">
@@ -178,7 +215,7 @@
                                 id="kode_saraf"
                                 name="kode_saraf"
                                 class="form-control rounded-3 bg-light @error('kode_saraf') is-invalid @enderror"
-                                value="{{ old('kode_saraf') }}"
+                                value="{{ old('kode_saraf', $editingQuestion?->kode_saraf) }}"
                                 placeholder="Otomatis dari pilihan saraf"
                                 readonly
                             >
@@ -197,7 +234,7 @@
                                     <option
                                         value="{{ $name }}"
                                         data-code="{{ $code }}"
-                                        @selected(old('nama_saraf') === $name)
+                                        @selected(old('nama_saraf', $editingQuestion?->nama_saraf) === $name)
                                     >
                                         {{ $code }} - {{ $name }}
                                     </option>
@@ -214,7 +251,7 @@
                                 rows="3"
                                 placeholder="Tulis pertanyaan kuis..."
                                 required
-                            >{{ old('pertanyaan') }}</textarea>
+                            >{{ old('pertanyaan', $editingQuestion?->pertanyaan) }}</textarea>
                             @error('pertanyaan')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
 
@@ -226,9 +263,9 @@
                                     id="pilihan_{{ $key }}"
                                     name="pilihan_{{ $key }}"
                                     class="form-control rounded-3 @error('pilihan_'.$key) is-invalid @enderror"
-                                    value="{{ old('pilihan_'.$key) }}"
+                                    value="{{ old('pilihan_'.$key, $editingQuestion?->{'pilihan_'.$key}) }}"
                                     maxlength="255"
-                                    required
+                                    @required(! $editingQuestion)
                                 >
                                 @error('pilihan_'.$key)<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
@@ -244,7 +281,7 @@
                             >
                                 <option value="">Pilih jawaban yang benar</option>
                                 @foreach (['a' => 'A', 'b' => 'B', 'c' => 'C', 'd' => 'D'] as $key => $label)
-                                    <option value="{{ $key }}" @selected(old('jawaban_benar') === $key)>Pilihan {{ $label }}</option>
+                                    <option value="{{ $key }}" @selected(old('jawaban_benar', $selectedAnswer) === $key)>Pilihan {{ $label }}</option>
                                 @endforeach
                             </select>
                             @error('jawaban_benar')<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -256,8 +293,9 @@
                                 id="poin"
                                 name="poin"
                                 class="form-control rounded-3 @error('poin') is-invalid @enderror"
-                                value="{{ old('poin', 10) }}"
-                                min="0"
+                                value="{{ old('poin', $editingQuestion?->poin ?? 10) }}"
+                                min="1"
+                                max="1000000"
                                 required
                             >
                             @error('poin')<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -265,13 +303,16 @@
                     </div>
 
                     <div class="text-end mt-3">
+                        @if ($editingQuestion)
+                            <a href="{{ route('admin') }}#soal" class="btn btn-outline-secondary me-2">Batal Edit</a>
+                        @endif
                         <button type="submit" class="cl-btn-green py-2 px-4">
-                            <i class="bi bi-plus-circle-fill"></i> Simpan Soal
+                            <i class="bi bi-check-circle-fill"></i> {{ $editingQuestion ? 'Simpan Perubahan' : 'Simpan Soal' }}
                         </button>
                     </div>
                 </form>
 
-                <h2 class="h5 fw-bold mb-3">Soal Tersimpan (terbaru 50)</h2>
+                <h2 class="h5 fw-bold mb-3">Soal Tersimpan ({{ $questions->total() }})</h2>
                 <div class="cl-table-wrap">
                     <div class="table-responsive">
                         <table class="table cl-table">
@@ -282,12 +323,13 @@
                                     <th>Pertanyaan &amp; pilihan</th>
                                     <th>Jawaban benar</th>
                                     <th class="text-center">Poin</th>
+                                    <th class="text-center">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse ($questions as $question)
                                     <tr>
-                                        <td>{{ $loop->iteration }}</td>
+                                        <td>{{ $questions->firstItem() + $loop->index }}</td>
                                         <td>
                                             <strong>{{ $question->kode_saraf }}</strong><br>
                                             <span>{{ $question->nama_saraf }}</span>
@@ -302,10 +344,21 @@
                                         </td>
                                         <td>{{ $question->jawaban_benar }}</td>
                                         <td class="text-center">{{ $question->poin }}</td>
+                                        <td>
+                                            <div class="d-flex gap-2 flex-nowrap">
+                                                <a href="{{ route('admin', ['edit_question' => $question->id, 'questions_page' => $questions->currentPage()]) }}#soal"
+                                                   class="btn btn-sm btn-outline-primary" aria-label="Edit soal {{ $question->id }}">Edit</a>
+                                                <form method="POST" action="{{ route('admin.questions.destroy', $question) }}" data-delete-question="{{ $question->id }}">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus soal {{ $question->id }}">Hapus</button>
+                                                </form>
+                                            </div>
+                                        </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="5" class="text-center py-4 text-muted">
+                                        <td colspan="6" class="text-center py-4 text-muted">
                                             Belum ada soal. Isi form di atas untuk menambahkan soal pertama.
                                         </td>
                                     </tr>
@@ -314,6 +367,7 @@
                         </table>
                     </div>
                 </div>
+                <div class="mt-3">{{ $questions->onEachSide(1)->links('pagination::bootstrap-5') }}</div>
             </div>
         </div>
     </section>
@@ -337,331 +391,50 @@
         </div>
     </div>
 
-    {{-- Modal: Tambah Sesi (Simulasi Form Admin) --}}
-    <div class="modal fade cl-modal-navy" id="addMatchModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title fw-bold">
-                        <i class="bi bi-plus-circle-fill text-warning me-2"></i>Tambah Data Pertandingan
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
-                </div>
-                <form id="addMatchForm">
-                    <div class="modal-body p-4">
-                        <div class="row g-3 mb-3">
-                            <div class="col-md-8">
-                                <label class="form-label fw-semibold">Nama Player 1</label>
-                                <input type="text" id="inputP1Name" class="form-control rounded-3" placeholder="Contoh: Raka" required>
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label fw-semibold">Skor Player 1</label>
-                                <input type="number" id="inputP1Score" class="form-control rounded-3" min="0" value="100" required>
-                            </div>
-                            <div class="col-md-8">
-                                <label class="form-label fw-semibold">Nama Player 2</label>
-                                <input type="text" id="inputP2Name" class="form-control rounded-3" placeholder="Contoh: Bima" required>
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label fw-semibold">Skor Player 2</label>
-                                <input type="number" id="inputP2Score" class="form-control rounded-3" min="0" value="80" required>
-                            </div>
-                        </div>
-
-                        <div class="row g-3 mb-3">
-                            <div class="col-md-6">
-                                <label class="form-label fw-semibold d-block">Pemilihan Kartu</label>
-                                <div class="d-flex gap-2">
-                                    <input type="radio" class="btn-check" name="cardMode" id="modeCard6" value="6" checked>
-                                    <label class="btn btn-outline-primary rounded-pill fw-semibold px-4" for="modeCard6">6 Kartu</label>
-
-                                    <input type="radio" class="btn-check" name="cardMode" id="modeCard12" value="12">
-                                    <label class="btn btn-outline-primary rounded-pill fw-semibold px-4" for="modeCard12">12 Kartu</label>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label fw-semibold">Timer (Menit:Detik)</label>
-                                <input
-                                    type="text"
-                                    id="inputTimer"
-                                    class="form-control rounded-3"
-                                    placeholder="02:15"
-                                    value="02:00"
-                                    pattern="^\d{2}:\d{2}$"
-                                    required
-                                >
-                            </div>
-                        </div>
-
-                        <div class="mb-2">
-                            <label class="form-label fw-semibold d-block">Kartu Materi yang Dimainkan</label>
-                            <div class="row g-2" id="materialCheckList">
-                                @foreach ($kartuMateri as $index => $card)
-                                    <div class="col-6 col-md-4">
-                                        <div class="form-check">
-                                            <input
-                                                class="form-check-input materi-check"
-                                                type="checkbox"
-                                                value="{{ $card['name'] }}"
-                                                id="materiCheck{{ $card['id'] }}"
-                                                data-index="{{ $index }}"
-                                                {{ $index < 6 ? 'checked' : '' }}
-                                            >
-                                            <label class="form-check-label small" for="materiCheck{{ $card['id'] }}">
-                                                {{ $card['name'] }}
-                                            </label>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        </div>
-
-                        <div class="alert alert-light border mt-3 mb-0 small">
-                            Status <strong>WIN</strong>, <strong>LOSE</strong>, atau <strong>DRAW</strong> otomatis ditentukan dari perbandingan total skor Player 1 dan Player 2.
-                        </div>
-                    </div>
-                    <div class="modal-footer border-0 pt-0 px-4 pb-4">
-                        <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" class="cl-btn-green py-2 px-4" style="min-height: 44px; font-size: 1rem;">
-                            <i class="bi bi-check-circle-fill"></i> Simpan Sesi
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
 @endsection
 
 @push('scripts')
 <script>
-    let matchesData = @json($matches);
-    let activeFilter = 'all';
-
-    function esc(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
-
-    function getStatus(scoreA, scoreB) {
-        if (scoreA > scoreB) {
-            return { cls: 'cl-badge-win', icon: 'bi-trophy-fill', label: 'WIN' };
-        }
-        if (scoreA < scoreB) {
-            return { cls: 'cl-badge-lose', icon: 'bi-x-circle-fill', label: 'LOSE' };
-        }
-        return { cls: 'cl-badge-draw', icon: 'bi-dash-circle-fill', label: 'DRAW' };
-    }
-
-    function updateStats() {
-        document.getElementById('statTotal').textContent = matchesData.length;
-        document.getElementById('statMode6').textContent = matchesData.filter(m => Number(m.cards) === 6).length;
-        document.getElementById('statMode12').textContent = matchesData.filter(m => Number(m.cards) === 12).length;
-    }
-
-    function renderTable() {
-        const tbody = document.getElementById('matchTableBody');
-        const keyword = document.getElementById('searchPlayer').value.trim().toLowerCase();
-
-        const filtered = matchesData.filter(m => {
-            const passMode = activeFilter === 'all' || String(m.cards) === activeFilter;
-            const passName = !keyword
-                || m.player1.toLowerCase().includes(keyword)
-                || m.player2.toLowerCase().includes(keyword);
-            return passMode && passName;
-        });
-
-        updateStats();
-
-        if (filtered.length === 0) {
-            tbody.innerHTML = `
-                <tr>
-                    <td colspan="7" class="text-center py-4 text-muted">
-                        Belum ada data pertandingan yang cocok dengan filter ini.
-                    </td>
-                </tr>
-            `;
-            return;
-        }
-
-        tbody.innerHTML = filtered.map((m, i) => {
-            const st1 = getStatus(m.score1, m.score2);
-            const st2 = getStatus(m.score2, m.score1);
-            const modeClass = Number(m.cards) === 12 ? 'cl-mode-12' : 'cl-mode-6';
-            const previewChips = m.materials.slice(0, 2)
-                .map(name => `<span class="cl-materi-chip">${esc(name)}</span>`)
-                .join(' ');
-            const extraCount = m.materials.length > 2
-                ? `<span class="cl-materi-chip">+${m.materials.length - 2} lainnya</span>`
-                : '';
-
-            return `
-                <tr>
-                    <td class="fw-semibold">${i + 1}</td>
-                    <td>
-                        <div class="fw-bold">${esc(m.player1)}</div>
-                        <div class="d-flex align-items-center gap-2 mt-1">
-                            <span class="cl-score-num">${Number(m.score1)} pts</span>
-                            <span class="${st1.cls}"><i class="bi ${st1.icon}"></i>${st1.label}</span>
-                        </div>
-                    </td>
-                    <td>
-                        <div class="fw-bold">${esc(m.player2)}</div>
-                        <div class="d-flex align-items-center gap-2 mt-1">
-                            <span class="cl-score-num">${Number(m.score2)} pts</span>
-                            <span class="${st2.cls}"><i class="bi ${st2.icon}"></i>${st2.label}</span>
-                        </div>
-                    </td>
-                    <td class="text-center">
-                        <span class="${modeClass}"><i class="bi bi-grid-3x3-gap-fill"></i>${Number(m.cards)} Kartu</span>
-                    </td>
-                    <td class="text-center">
-                        <span class="cl-timer-pill"><i class="bi bi-stopwatch-fill"></i>${esc(m.timer)}</span>
-                    </td>
-                    <td>
-                        <div class="d-flex flex-wrap gap-1">${previewChips}${extraCount}</div>
-                    </td>
-                    <td class="text-center text-nowrap">
-                        <button type="button" class="cl-btn-mini cl-btn-detail me-1" onclick="showMatchDetail(${m.id})" title="Detail">
-                            <i class="bi bi-eye-fill"></i>
-                        </button>
-                        <button type="button" class="cl-btn-mini cl-btn-delete" onclick="deleteMatch(${m.id})" title="Hapus">
-                            <i class="bi bi-trash-fill"></i>
-                        </button>
-                    </td>
-                </tr>
-            `;
-        }).join('');
-    }
-
-    function showMatchDetail(id) {
-        const m = matchesData.find(item => item.id === id);
-        if (!m) return;
-
-        const st1 = getStatus(m.score1, m.score2);
-        const st2 = getStatus(m.score2, m.score1);
-        const modeClass = Number(m.cards) === 12 ? 'cl-mode-12' : 'cl-mode-6';
-
-        const materiList = m.materials
-            .map(name => `<span class="cl-materi-chip py-1 px-3">${esc(name)}</span>`)
-            .join('');
-
-        document.getElementById('matchDetailBody').innerHTML = `
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <span class="small fw-semibold"><i class="bi bi-calendar3 me-1"></i>${esc(m.date)}</span>
-                <div class="d-flex gap-2">
-                    <span class="${modeClass}"><i class="bi bi-grid-3x3-gap-fill"></i>${Number(m.cards)} Kartu</span>
-                    <span class="cl-timer-pill"><i class="bi bi-stopwatch-fill"></i>${esc(m.timer)}</span>
-                </div>
-            </div>
-
-            <div class="row g-3 mb-4">
-                <div class="col-md-6">
-                    <div class="cl-inner-card">
-                        <div class="small fw-semibold text-muted mb-1">Player 1</div>
-                        <h4 class="fw-bold mb-2">${esc(m.player1)}</h4>
-                        <div class="cl-stat-value mb-2">${Number(m.score1)} <span class="fs-6 fw-semibold">pts</span></div>
-                        <span class="${st1.cls} fs-6 px-3 py-1"><i class="bi ${st1.icon}"></i>${st1.label}</span>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="cl-inner-card">
-                        <div class="small fw-semibold text-muted mb-1">Player 2</div>
-                        <h4 class="fw-bold mb-2">${esc(m.player2)}</h4>
-                        <div class="cl-stat-value mb-2">${Number(m.score2)} <span class="fs-6 fw-semibold">pts</span></div>
-                        <span class="${st2.cls} fs-6 px-3 py-1"><i class="bi ${st2.icon}"></i>${st2.label}</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="cl-inner-card text-start">
-                <h6 class="fw-bold mb-2"><i class="bi bi-journal-bookmark-fill me-1"></i>Kartu Materi (${m.materials.length})</h6>
-                <div class="d-flex flex-wrap gap-2">${materiList}</div>
-            </div>
-        `;
-
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('matchDetailModal')).show();
-    }
-
-    function deleteMatch(id) {
-        if (!confirm('Hapus data pertandingan ini dari tampilan?')) return;
-        matchesData = matchesData.filter(item => item.id !== id);
-        renderTable();
-    }
-
-    // Filter mode kartu 6 / 12
-    document.querySelectorAll('.cl-filter-pill').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.cl-filter-pill').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            activeFilter = btn.dataset.filter;
-            renderTable();
+    document.querySelectorAll('form[data-delete-question]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            if (!window.confirm('Hapus soal #' + form.dataset.deleteQuestion + '? Tindakan ini tidak dapat dibatalkan.')) {
+                event.preventDefault();
+            }
         });
     });
 
-    // Pencarian nama pemain
-    document.getElementById('searchPlayer').addEventListener('input', renderTable);
+    const matchTableBody = document.getElementById('matchTableBody');
+    const matchRows = [...matchTableBody.querySelectorAll('[data-match-row]')];
 
-    // Otomatis centang 6 atau 12 kartu materi di modal tambah
-    function syncMaterialCheckboxes(count) {
-        document.querySelectorAll('.materi-check').forEach(cb => {
-            cb.checked = Number(cb.dataset.index) < count;
+    document.getElementById('searchPlayer').addEventListener('input', (event) => {
+        const keyword = event.target.value.trim().toLocaleLowerCase();
+        let visible = 0;
+        matchRows.forEach((row) => {
+            row.hidden = !row.dataset.search.toLocaleLowerCase().includes(keyword);
+            if (!row.hidden) visible++;
         });
-    }
-    document.getElementById('modeCard6').addEventListener('change', () => syncMaterialCheckboxes(6));
-    document.getElementById('modeCard12').addEventListener('change', () => syncMaterialCheckboxes(12));
+        document.getElementById('statShown').textContent = visible;
+        document.getElementById('matchSearchEmpty').hidden = visible > 0 || matchRows.length === 0;
+    });
 
-    // Simpan sesi simulasi ke tabel
-    document.getElementById('addMatchForm').addEventListener('submit', function (e) {
-        e.preventDefault();
-
-        const selectedMaterials = Array.from(document.querySelectorAll('.materi-check:checked'))
-            .map(cb => cb.value);
-
-        if (selectedMaterials.length === 0) {
-            alert('Pilih minimal 1 kartu materi.');
-            return;
-        }
-
-        const nextId = matchesData.length ? Math.max(...matchesData.map(m => m.id)) + 1 : 1;
-        const cardMode = Number(document.querySelector('input[name="cardMode"]:checked').value);
-        const today = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-
-        matchesData.unshift({
-            id: nextId,
-            date: today,
-            player1: document.getElementById('inputP1Name').value.trim(),
-            score1: Number(document.getElementById('inputP1Score').value) || 0,
-            player2: document.getElementById('inputP2Name').value.trim(),
-            score2: Number(document.getElementById('inputP2Score').value) || 0,
-            cards: cardMode,
-            timer: document.getElementById('inputTimer').value.trim(),
-            materials: selectedMaterials,
-        });
-
-        this.reset();
-        syncMaterialCheckboxes(6);
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('addMatchModal')).hide();
-        renderTable();
+    matchTableBody.addEventListener('click', (event) => {
+        const button = event.target.closest('button[data-match-template]');
+        if (!button || !matchTableBody.contains(button)) return;
+        const template = document.getElementById(button.dataset.matchTemplate);
+        if (!(template instanceof HTMLTemplateElement)) return;
+        document.getElementById('matchDetailBody').replaceChildren(template.content.cloneNode(true));
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('matchDetailModal')).show();
     });
 
     function syncCranialNerveCode() {
         const namaSelect = document.getElementById('nama_saraf');
         const kodeInput = document.getElementById('kode_saraf');
         if (!namaSelect || !kodeInput) return;
-
         const selected = namaSelect.options[namaSelect.selectedIndex];
         kodeInput.value = selected ? (selected.dataset.code || '') : '';
     }
 
-    const namaSarafSelect = document.getElementById('nama_saraf');
-    if (namaSarafSelect) {
-        namaSarafSelect.addEventListener('change', syncCranialNerveCode);
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-        renderTable();
-        syncCranialNerveCode();
-    });
+    document.getElementById('nama_saraf')?.addEventListener('change', syncCranialNerveCode);
+    syncCranialNerveCode();
 </script>
 @endpush

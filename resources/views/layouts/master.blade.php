@@ -50,10 +50,23 @@
     document.addEventListener('DOMContentLoaded', () => {
         if (!('IntersectionObserver' in window)) return;
 
-        const revealTargets = document.querySelectorAll(
+        const revealTargets = Array.from(document.querySelectorAll(
             '.cl-section, .cl-team-heading, .cl-footer-pill'
-        );
+        ));
         const teamInner = document.querySelector('.cl-team-inner');
+
+        const getHashTarget = () => {
+            if (!window.location.hash) return null;
+            try {
+                return document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+            } catch {
+                return null;
+            }
+        };
+
+        const revealNow = (el) => {
+            if (el) el.classList.add('is-inview');
+        };
 
         revealTargets.forEach((el) => el.classList.add('cl-reveal'));
         if (teamInner) teamInner.classList.add('cl-team-ready');
@@ -62,19 +75,53 @@
             (entries, obs) => {
                 entries.forEach((entry) => {
                     if (!entry.isIntersecting) return;
-                    entry.target.classList.add('is-inview');
+                    revealNow(entry.target);
                     obs.unobserve(entry.target); // animasi cukup 1x biar rapi pas scroll naik-turun
                 });
             },
             {
-                threshold: 0.1,
+                threshold: 0,
                 rootMargin: '0px',
             }
         );
 
-        requestAnimationFrame(() => {
-            revealTargets.forEach((el) => observer.observe(el));
-            if (teamInner) observer.observe(teamInner);
+        const revealVisibleOrHashed = () => {
+            const hashTarget = getHashTarget();
+            const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+
+            revealTargets.forEach((el) => {
+                const alreadyPassedOrVisible = el.getBoundingClientRect().top < viewportHeight;
+                if (el === hashTarget || alreadyPassedOrVisible) {
+                    revealNow(el);
+                    observer.unobserve(el);
+                } else {
+                    observer.observe(el);
+                }
+            });
+
+            if (teamInner) {
+                const teamVisible = teamInner.getBoundingClientRect().top < viewportHeight;
+                if (teamVisible || (hashTarget && (hashTarget === teamInner || hashTarget.contains(teamInner)))) {
+                    revealNow(teamInner);
+                    observer.unobserve(teamInner);
+                } else {
+                    observer.observe(teamInner);
+                }
+            }
+        };
+
+        requestAnimationFrame(revealVisibleOrHashed);
+        window.addEventListener('hashchange', () => {
+            const target = getHashTarget();
+            if (!target) return;
+            if (target.classList.contains('cl-reveal') || target.classList.contains('cl-team-ready')) {
+                revealNow(target);
+                observer.unobserve(target);
+            }
+            target.querySelectorAll('.cl-reveal, .cl-team-ready').forEach((child) => {
+                revealNow(child);
+                observer.unobserve(child);
+            });
         });
     });
 </script>

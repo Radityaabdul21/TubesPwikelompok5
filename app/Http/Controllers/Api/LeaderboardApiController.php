@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CranialMatchResult;
 use App\Models\Leaderboard;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class LeaderboardApiController extends Controller
 {
@@ -16,7 +17,11 @@ class LeaderboardApiController extends Controller
     public function index()
     {
         $entries = [];
-        $results = CranialMatchResult::query()
+        $results = CranialMatchResult::query();
+        if (Schema::hasColumn('cranial_match_results', 'leaderboard_hidden')) {
+            $results->where('leaderboard_hidden', false);
+        }
+        $results = $results
             ->select(['id', 'scores', 'created_at'])
             ->orderByDesc('created_at')
             ->orderByDesc('id')

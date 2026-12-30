@@ -35,34 +35,37 @@
             <div class="cl-panel-tab">Data Pertandingan</div>
             <div class="cl-panel-cream">
                 <div class="row g-3 mb-4">
-                    <div class="col-6 col-md-3">
+                    <div class="col-6 col-md-4">
                         <div class="cl-stat-card">
                             <div class="cl-stat-value" id="statTotal">{{ $matches->total() }}</div>
                             <div class="cl-stat-label">Hasil Tersimpan</div>
                         </div>
                     </div>
-                    <div class="col-6 col-md-3">
+                    <div class="col-6 col-md-4">
                         <div class="cl-stat-card">
                             <div class="cl-stat-value">{{ $drawCount }}</div>
                             <div class="cl-stat-label">Hasil Seri</div>
                         </div>
                     </div>
-                    <div class="col-6 col-md-3">
+                    <div class="col-6 col-md-4">
                         <div class="cl-stat-card">
                             <div class="cl-stat-value" id="statShown">{{ $matches->count() }}</div>
                             <div class="cl-stat-label">Terlihat di Halaman Ini</div>
                         </div>
                     </div>
-                    <div class="col-6 col-md-3">
-                        <div class="cl-stat-card">
-                            <div class="cl-stat-value">{{ count($kartuMateri) }}</div>
-                            <div class="cl-stat-label">Bank Kartu Materi</div>
-                        </div>
-                    </div>
                 </div>
+
+                @if (session('leaderboard_success'))
+                    <div class="alert alert-success" role="status">{{ session('leaderboard_success') }}</div>
+                @endif
 
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
                     <span class="cl-role-pill mb-0"><i class="bi bi-lock-fill me-1"></i>Riwayat hanya-baca</span>
+                    @if ($leaderboardClearAvailable)
+                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#clearLeaderboardModal">
+                            Kosongkan Leaderboard
+                        </button>
+                    @endif
                     <div class="position-relative">
                         <label for="searchPlayer" class="visually-hidden">Cari nama pemain di halaman ini</label>
                         <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
@@ -78,9 +81,7 @@
                                     <th>#</th>
                                     <th>Pemain 1 &amp; Skor</th>
                                     <th>Pemain 2 &amp; Skor</th>
-                                    <th class="text-center">Kartu</th>
                                     <th class="text-center">Durasi</th>
-                                    <th>Materi</th>
                                     <th class="text-center">Detail</th>
                                 </tr>
                             </thead>
@@ -97,9 +98,7 @@
                                                 </div>
                                             </td>
                                         @endforeach
-                                        <td class="text-center"><span class="text-muted" title="Belum tercatat pada hasil">—</span></td>
-                                        <td class="text-center"><span class="text-muted" title="Belum tercatat pada hasil">—</span></td>
-                                        <td><span class="small text-muted">Belum tercatat</span></td>
+                                        <td class="text-center">{{ $match['duration'] ?? 'Belum tercatat' }}</td>
                                         <td class="text-center">
                                             <button type="button" class="cl-btn-mini cl-btn-detail" data-match-template="match-detail-{{ $match['id'] }}" aria-label="Lihat detail pertandingan">
                                                 <i class="bi bi-eye-fill"></i>
@@ -107,23 +106,21 @@
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="7" class="text-center py-4 text-muted">Belum ada hasil pertandingan tersimpan.</td></tr>
+                                    <tr><td colspan="5" class="text-center py-4 text-muted">Belum ada hasil pertandingan tersimpan.</td></tr>
                                 @endforelse
-                                <tr id="matchSearchEmpty" hidden><td colspan="7" class="text-center py-4 text-muted">Tidak ada nama yang cocok di halaman ini.</td></tr>
+                                <tr id="matchSearchEmpty" hidden><td colspan="5" class="text-center py-4 text-muted">Tidak ada nama yang cocok di halaman ini.</td></tr>
                             </tbody>
                         </table>
                     </div>
                 </div>
 
                 <div class="mt-3">{{ $matches->onEachSide(1)->links('pagination::bootstrap-5') }}</div>
-                <p class="small text-center mt-3 mb-0 opacity-75">
-                    Hasil akhir berasal dari server. Informasi mode kartu, durasi, dan materi belum tersedia pada riwayat ini.
-                </p>
 
                 @foreach ($matches as $match)
                     <template id="match-detail-{{ $match['id'] }}">
                         <p class="small mb-2"><i class="bi bi-calendar3 me-1"></i>Tercatat: {{ $match['recorded_at'] }}</p>
                         <p class="small text-break mb-3">ID: {{ $match['id'] }} &middot; Pertandingan ke-{{ $match['match_index'] }}</p>
+                        <p class="mb-3"><strong>Durasi pertandingan:</strong> {{ $match['duration'] ?? 'Belum tercatat' }}</p>
                         <div class="row g-3 mb-3">
                             @foreach ($match['players'] as $player)
                                 <div class="col-md-6">
@@ -131,16 +128,50 @@
                                         <h4 class="h6 fw-bold text-break">{{ $player['name'] }}</h4>
                                         <div class="cl-stat-value">{{ $player['score'] ?? '—' }}{{ $player['score'] !== null ? ' pts' : '' }}</div>
                                         <span>{{ $player['outcome'] }}</span>
+                                        <h5 class="h6 fw-bold mt-3">Materi yang dipindai</h5>
+                                        @if ($player['scan_markers'] === null)
+                                            <p class="small text-muted mb-0">Belum tercatat</p>
+                                        @elseif ($player['scan_markers'] === [])
+                                            <p class="small text-muted mb-0">Tidak memindai kartu.</p>
+                                        @else
+                                            <ol class="small mb-0 ps-3">
+                                                @foreach ($player['scan_markers'] as $marker)
+                                                    <li>{{ $marker }} &middot; {{ $cranialNerves[$marker] }}</li>
+                                                @endforeach
+                                            </ol>
+                                        @endif
                                     </div>
                                 </div>
                             @endforeach
                         </div>
-                        <p class="small text-muted mb-0">Mode kartu, durasi, dan materi: belum tercatat. Hasil ini tidak dapat diubah dari halaman admin.</p>
                     </template>
                 @endforeach
             </div>
         </div>
     </section>
+
+    @if ($leaderboardClearAvailable)
+        <div class="modal fade" id="clearLeaderboardModal" tabindex="-1" aria-labelledby="clearLeaderboardTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <form method="POST" action="{{ route('admin.leaderboard.clear') }}" class="modal-content">
+                    @csrf
+                    @method('DELETE')
+                    <div class="modal-header">
+                        <h2 id="clearLeaderboardTitle" class="modal-title h5">Kosongkan Leaderboard?</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        Skor lama tidak lagi tampil di leaderboard publik, termasuk di Unity.
+                        Riwayat pertandingan tetap tersimpan dan skor pertandingan baru tetap masuk.
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-danger">Kosongkan Leaderboard</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
 
 
     {{-- Panel 2: Kartu Materi CN I–XII --}}

@@ -5,10 +5,9 @@ use App\Http\Controllers\Admin\CranialLearningMaterialController;
 use App\Http\Controllers\Admin\QuizQuestionController;
 use App\Models\Card;
 use App\Models\CranialMatchResult;
+use App\Services\CranialLearningCatalog;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 
 Route::get('/', function () {
     $features = [
@@ -68,7 +67,7 @@ Route::middleware(['auth:web', 'can:access-admin'])->group(function (): void {
         ->whereNumber('question')
         ->name('admin.questions.destroy');
 
-    Route::get('/admin', function (Request $request) {
+    Route::get('/admin', function (Request $request, CranialLearningCatalog $catalog) {
         $editingQuestion = null;
         $selectedAnswer = '';
         if ($request->has('edit_question')) {
@@ -81,11 +80,8 @@ Route::middleware(['auth:web', 'can:access-admin'])->group(function (): void {
                 }
             }
         }
-        $kartuMateri = config('cranial_learning');
-        $materialNotesAvailable = Schema::hasTable('cranial_learning_notes');
-        $materialNotes = $materialNotesAvailable
-            ? DB::table('cranial_learning_notes')->whereNotNull('explanation')->pluck('explanation', 'nerve_number')->all()
-            : [];
+        $materialEditingAvailable = $catalog->canEdit();
+        $kartuMateri = $catalog->cards($materialEditingAvailable);
 
         $questions = Card::query()
             ->latest()
@@ -129,7 +125,7 @@ Route::middleware(['auth:web', 'can:access-admin'])->group(function (): void {
 
         $cranialNerves = QuizQuestionController::CRANIAL_NERVES;
 
-        return response()->view('pages.admin', compact('matches', 'drawCount', 'kartuMateri', 'materialNotesAvailable', 'materialNotes', 'questions', 'cranialNerves', 'editingQuestion', 'selectedAnswer'))
+        return response()->view('pages.admin', compact('matches', 'drawCount', 'kartuMateri', 'materialEditingAvailable', 'questions', 'cranialNerves', 'editingQuestion', 'selectedAnswer'))
             ->header('Cache-Control', 'no-store, private');
     })->name('admin');
 });

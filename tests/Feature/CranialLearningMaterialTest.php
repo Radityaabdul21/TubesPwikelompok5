@@ -13,7 +13,7 @@ class CranialLearningMaterialTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_sees_all_scan_cards_and_can_update_their_own_notes_without_changing_the_legacy_api(): void
+    public function test_only_content_changes_and_public_catalog_keeps_the_official_nerve_name(): void
     {
         $this->seed(BrainMaterialSeeder::class);
         $this->signInAsAdmin();
@@ -22,22 +22,34 @@ class CranialLearningMaterialTest extends TestCase
         $this->get('/admin')->assertOk()
             ->assertSeeInOrder(array_map(fn ($code) => "$code</span>", $codes), false)
             ->assertSee('Saraf Hipoglosus')
+            ->assertSee('id="edit-materi-1"', false)
+            ->assertDontSee('name="title"', false)
             ->assertDontSee('Set 6 &amp; 12', false);
 
-        $this->put('/admin/materials/1', ['explanation' => 'Catatan saraf penciuman.'])
+        $this->getJson('/api/v2/materials')->assertOk()->assertJsonCount(12, 'data')
+            ->assertJsonPath('data.0.code', 'CN I')->assertJsonPath('data.11.code', 'CN XII');
+
+        $first = ['title' => 'Olfaktorius', 'function' => 'Membawa informasi penciuman.', 'explanation' => 'Catatan saraf penciuman.'];
+        $second = ['title' => 'Optikus', 'function' => 'Membawa informasi visual.', 'explanation' => 'Catatan saraf penglihatan.'];
+        $this->put('/admin/materials/1', $first)
             ->assertRedirect(route('admin').'#materi-1');
-        $this->put('/admin/materials/2', ['explanation' => 'Catatan saraf penglihatan.'])
+        $this->put('/admin/materials/2', $second)
             ->assertRedirect(route('admin').'#materi-2');
-        $this->put('/admin/materials/1', ['explanation' => 'Versi baru <script>alert(1)</script>'])
+        $this->put('/admin/materials/1', array_replace($first, ['explanation' => 'Versi baru <script>alert(1)</script>']))
             ->assertRedirect(route('admin').'#materi-1');
         $this->get('/admin')->assertOk()
             ->assertSee('Versi baru <script>alert(1)</script>')
             ->assertDontSee('<script>alert(1)</script>', false)
             ->assertSee('Catatan saraf penglihatan.')
             ->assertDontSee('Catatan saraf penciuman.');
-        $this->put('/admin/materials/1', ['explanation' => ''])
+        $this->put('/admin/materials/1', array_replace($first, ['explanation' => '']))
             ->assertRedirect(route('admin').'#materi-1');
         $this->get('/admin')->assertOk()->assertDontSee('Versi baru');
+        $this->getJson('/api/v2/materials')->assertOk()
+            ->assertJsonPath('data.0.title', 'Olfactory Nerve (Saraf Olfaktorius)')
+            ->assertJsonPath('data.0.function', 'Membawa informasi penciuman.')
+            ->assertJsonPath('data.0.explanation', '')
+            ->assertJsonPath('data.1.explanation', 'Catatan saraf penglihatan.');
         $this->getJson('/api/materials')->assertOk()->assertJsonCount(12, 'data')
             ->assertJsonPath('data.0.name', 'Lobus Frontal');
     }
@@ -66,9 +78,22 @@ class CranialLearningMaterialTest extends TestCase
         Schema::drop('cranial_learning_notes');
         $this->signInAsAdmin();
         $this->get('/admin')->assertOk()->assertSee('Saraf Olfaktorius')
-            ->assertSee('Penyimpanan pengertian tambahan belum aktif.')
-            ->assertDontSee('Tambah pengertian');
+            ->assertSee('Pengeditan materi belum aktif.')
+            ->assertDontSee('Edit materi');
         $this->put('/admin/materials/1', ['explanation' => 'Catatan.'])->assertStatus(503);
+    }
+
+    public function test_previous_explanations_survive_if_the_editable_columns_have_not_been_added(): void
+    {
+        Schema::table('cranial_learning_notes', fn ($table) => $table->dropColumn('function'));
+        \Illuminate\Support\Facades\DB::table('cranial_learning_notes')->insert([
+            'nerve_number' => 1,
+            'explanation' => 'Catatan versi sebelumnya.',
+        ]);
+
+        $this->getJson('/api/v2/materials')->assertOk()
+            ->assertJsonPath('data.0.title', 'Olfactory Nerve (Saraf Olfaktorius)')
+            ->assertJsonPath('data.0.explanation', 'Catatan versi sebelumnya.');
     }
 
     private function signInAsAdmin(): void

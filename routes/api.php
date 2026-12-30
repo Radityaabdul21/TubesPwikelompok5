@@ -3,9 +3,17 @@
 use App\Http\Controllers\Api\BrainMaterialApiController;
 use App\Http\Controllers\Api\CardApiController;
 use App\Http\Controllers\Api\LeaderboardApiController;
+use App\Services\CranialLearningCatalog;
 use Illuminate\Support\Facades\Route;
 
-// Endpoint materi otak (baca publik, tulis/hapus khusus admin)
+Route::get('/v2/materials', function (CranialLearningCatalog $catalog) {
+    return response()->json([
+        'status' => 'success',
+        'data' => array_values($catalog->cards($catalog->canEdit())),
+    ])->header('Cache-Control', 'no-store');
+})->name('materials.public.index');
+
+// Kompatibilitas klien lama: referensi anatomi ini bukan katalog kartu AR.
 Route::apiResource('materials', BrainMaterialApiController::class)->only(['index', 'show']);
 Route::apiResource('materials', BrainMaterialApiController::class)
     ->only(['store', 'update', 'destroy'])

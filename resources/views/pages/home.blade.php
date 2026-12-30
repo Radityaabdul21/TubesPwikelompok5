@@ -64,9 +64,8 @@
                 </div>
 
                 <p class="cl-hero-desc mx-auto mx-lg-0">
-                    Kenali <strong>Lobus Frontal</strong>, <strong>Parietal</strong>, hingga
-                    <strong>Cerebellum</strong> lewat permainan kartu interaktif. Pilih mode
-                    <strong>6 atau 12 kartu</strong>, adu cepat dengan timer, dan pahami fungsi otak dengan cara yang seru.
+                    Kenali <strong>12 saraf kranial (CN I–XII)</strong> lewat Learn dan kartu AR.
+                    Dalam pertandingan dua perangkat, setiap pemain mulai dengan <strong>6 atau 12 kartu UNO</strong>.
                 </p>
 
                 <div class="d-flex flex-wrap justify-content-center justify-content-lg-start gap-3 mt-4">

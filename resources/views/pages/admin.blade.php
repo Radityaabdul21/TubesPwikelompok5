@@ -146,55 +146,40 @@
     {{-- Panel 2: Kartu Materi CN I–XII --}}
     <section id="materi" class="cl-section">
         <div class="cl-panel-navy">
-            <div class="cl-panel-tab">Kartu Materi</div>
+            <h2 class="cl-panel-tab mb-0">Kartu Materi</h2>
             <div class="cl-panel-cream">
-                <p class="text-center mb-4 fw-medium">
-                    Katalog 12 saraf kranial yang dipindai di Cranial Lens. Pengertian tambahan hanya tampil di web.
+                <p class="cl-material-intro">
+                    Kelola fungsi dan pengertian tambahan untuk 12 saraf kranial. Perubahan tampil di Learn saat Unity tersambung.
                 </p>
 
                 @if (session('material_success'))
                     <div class="alert alert-success" role="status">{{ session('material_success') }}</div>
                 @endif
 
-                @unless ($materialNotesAvailable)
-                    <div class="alert alert-info">Katalog dapat dibaca. Penyimpanan pengertian tambahan belum aktif.</div>
+                @unless ($materialEditingAvailable)
+                    <div class="alert alert-info">Katalog dapat dibaca. Pengeditan materi belum aktif.</div>
                 @endunless
 
-                <div class="row g-3">
+                <div class="cl-material-grid">
                     @foreach ($kartuMateri as $number => $card)
-                        @php
-                            $note = $materialNotes[$number] ?? '';
-                            $formErrors = $errors->getBag('material-'.$number);
-                        @endphp
-                        <div class="col-sm-6 col-lg-4" id="materi-{{ $number }}">
-                            <article class="cl-materi-card">
-                                <span class="cl-role-pill mb-2">{{ $card['code'] }}</span>
-                                <h3 class="h6 fw-bold mb-1" style="color: var(--cl-text-navy);">{{ $card['title'] }}</h3>
-                                <p class="small mb-0" style="color: var(--cl-text-body);">{{ $card['function'] }}</p>
+                        <article class="cl-material-tile" id="materi-{{ $number }}" aria-labelledby="materi-nama-{{ $number }}">
+                            <span class="cl-material-code">{{ $card['code'] }}</span>
+                            <h3 id="materi-nama-{{ $number }}">{{ $card['title'] }}</h3>
+                            <p class="cl-material-excerpt">{{ $card['function'] }}</p>
 
-                                @if ($note !== '')
-                                    <h4 class="h6 mt-3 mb-1">Pengertian tambahan</h4>
-                                    <p class="small text-break mb-0" style="white-space: pre-wrap;">{{ $note }}</p>
-                                @endif
+                            @if ($card['explanation'] !== '')
+                                <h4>Pengertian tambahan</h4>
+                                <p class="cl-material-excerpt">{{ $card['explanation'] }}</p>
+                            @endif
 
-                                @if ($materialNotesAvailable)
-                                    <details class="mt-3" @if ($formErrors->any()) open @endif>
-                                        <summary class="fw-semibold">{{ $note === '' ? 'Tambah pengertian' : 'Edit pengertian' }}</summary>
-                                        <form class="mt-2" method="POST" action="{{ route('admin.materials.update', $number) }}">
-                                            @csrf
-                                            @method('PUT')
-                                            <label class="form-label small" for="explanation-{{ $number }}">Pengertian tambahan {{ $card['code'] }}</label>
-                                            <textarea class="form-control @if ($formErrors->has('explanation')) is-invalid @endif" id="explanation-{{ $number }}" name="explanation" rows="4" maxlength="4000" aria-describedby="explanation-hint-{{ $number }}">{{ $formErrors->any() ? old('explanation') : $note }}</textarea>
-                                            @if ($formErrors->has('explanation'))
-                                                <div class="invalid-feedback">{{ $formErrors->first('explanation') }}</div>
-                                            @endif
-                                            <div class="form-text" id="explanation-hint-{{ $number }}">Kosongkan lalu simpan untuk menghapus pengertian tambahan.</div>
-                                            <button class="btn btn-primary btn-sm mt-2" type="submit">Simpan</button>
-                                        </form>
-                                    </details>
-                                @endif
-                            </article>
-                        </div>
+                            @if ($materialEditingAvailable)
+                                <button type="button" class="btn cl-material-action" data-bs-toggle="modal"
+                                    data-bs-target="#edit-materi-{{ $number }}" aria-haspopup="dialog"
+                                    aria-label="Edit materi {{ $card['code'] }}">
+                                    <i class="bi bi-pencil-square" aria-hidden="true"></i> Edit materi
+                                </button>
+                            @endif
+                        </article>
                     @endforeach
                 </div>
             </div>
@@ -403,7 +388,56 @@
         &copy; {{ date('Y') }} Cranial Lens &middot; Halaman Admin
     </footer>
 
-    {{-- Modal: Detail Sesi & Kartu Materi --}}
+    @if ($materialEditingAvailable)
+        @foreach ($kartuMateri as $number => $card)
+            @php($formErrors = $errors->getBag('material-'.$number))
+            <div class="modal fade cl-modal-navy cl-material-dialog" id="edit-materi-{{ $number }}" tabindex="-1"
+                aria-labelledby="edit-materi-judul-{{ $number }}" aria-hidden="true"
+                @if ($formErrors->any()) data-material-errors @endif>
+                <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                    <form class="modal-content" method="POST" action="{{ route('admin.materials.update', $number) }}">
+                        @csrf
+                        @method('PUT')
+                        <div class="modal-header">
+                            <h2 class="modal-title fs-5" id="edit-materi-judul-{{ $number }}">Edit materi</h2>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="cl-material-identity">
+                                <span class="cl-material-code">{{ $card['code'] }}</span>
+                                <strong>{{ $card['title'] }}</strong>
+                            </div>
+
+                            <label class="form-label mt-3 mb-1" for="materi-fungsi-{{ $number }}">Fungsi</label>
+                            <textarea class="form-control @if ($formErrors->has('function')) is-invalid @endif" id="materi-fungsi-{{ $number }}"
+                                name="function" rows="4" maxlength="2000" required
+                                @if ($formErrors->has('function')) aria-invalid="true" aria-describedby="materi-fungsi-galat-{{ $number }}" @endif>{{ $formErrors->any() ? old('function', $card['function']) : $card['function'] }}</textarea>
+                            @if ($formErrors->has('function'))
+                                <div id="materi-fungsi-galat-{{ $number }}" class="invalid-feedback">{{ $formErrors->first('function') }}</div>
+                            @endif
+
+                            <label class="form-label mt-3 mb-1" for="materi-pengertian-{{ $number }}">
+                                Pengertian tambahan <span class="cl-material-optional">(opsional)</span>
+                            </label>
+                            <textarea class="form-control @if ($formErrors->has('explanation')) is-invalid @endif" id="materi-pengertian-{{ $number }}"
+                                name="explanation" rows="4" maxlength="4000"
+                                @if ($formErrors->has('explanation')) aria-invalid="true" aria-describedby="materi-pengertian-galat-{{ $number }}" @endif>{{ $formErrors->any() ? old('explanation', $card['explanation']) : $card['explanation'] }}</textarea>
+                            @if ($formErrors->has('explanation'))
+                                <div id="materi-pengertian-galat-{{ $number }}" class="invalid-feedback">{{ $formErrors->first('explanation') }}</div>
+                            @endif
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn cl-material-save">Simpan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endforeach
+    @endif
+
+
+    {{-- Modal: Detail sesi pertandingan --}}
     <div class="modal fade cl-modal-navy" id="matchDetailModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
@@ -422,6 +456,14 @@
 
 @push('scripts')
 <script>
+    const invalidMaterial = document.querySelector('[data-material-errors]');
+    if (invalidMaterial) {
+        invalidMaterial.addEventListener('shown.bs.modal', () => {
+            invalidMaterial.querySelector('[aria-invalid="true"]')?.focus();
+        }, { once: true });
+        bootstrap.Modal.getOrCreateInstance(invalidMaterial).show();
+    }
+
     document.querySelectorAll('form[data-delete-question]').forEach((form) => {
         form.addEventListener('submit', (event) => {
             if (!window.confirm('Hapus soal #' + form.dataset.deleteQuestion + '? Tindakan ini tidak dapat dibatalkan.')) {

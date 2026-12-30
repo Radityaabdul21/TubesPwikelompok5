@@ -674,6 +674,143 @@ body.cl-canvas {
     background-color: #f9f9ff;
 }
 
+/* ================= KATALOG SARAF KRANIAL ================= */
+.cl-material-intro {
+    max-width: 36rem;
+    margin: 0 auto 1.65rem;
+    text-align: center;
+    line-height: 1.55;
+}
+
+.cl-material-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
+    gap: 1rem;
+}
+
+.cl-material-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.55rem;
+    min-width: 0;
+    padding: 1rem 1.1rem;
+    scroll-margin-top: 100px;
+    background: var(--cl-cream-card);
+    border: 1px solid #e7d6b6;
+    border-top: 3px solid #9ccce9;
+    border-radius: 16px;
+    box-shadow: 0 4px 10px rgba(27, 54, 93, 0.06);
+}
+
+.cl-material-tile:target {
+    border-color: #4f91ba;
+    box-shadow: 0 0 0 2px rgba(79, 145, 186, 0.18);
+}
+
+.cl-material-code {
+    display: inline-block;
+    flex-shrink: 0;
+    padding: 0.2rem 0.6rem;
+    border-radius: 0.55rem;
+    background: #dfeffc;
+    color: #204471;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.cl-material-tile h3,
+.cl-material-tile h4 {
+    margin: 0;
+    color: var(--cl-text-navy);
+    overflow-wrap: anywhere;
+}
+
+.cl-material-tile h3 {
+    font-size: 1.03rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.cl-material-tile h4 {
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.cl-material-excerpt {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    font-size: 0.92rem;
+    line-height: 1.4;
+}
+
+.cl-material-action {
+    margin-top: auto;
+    color: #204471;
+    background: #eaf4fd;
+    border: 1px solid #b8d5ea;
+    border-radius: 0.62rem;
+    font-weight: 600;
+}
+
+.cl-material-action:hover,
+.cl-material-action:focus-visible {
+    color: #16375b;
+    background: #d8eafa;
+    border-color: #6096ba;
+}
+
+.cl-material-identity {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.75rem;
+    background: #f9f5e9;
+    border: 1px solid #e7d6b6;
+    border-radius: 0.75rem;
+}
+
+.cl-material-dialog .form-label {
+    font-weight: 600;
+}
+
+.cl-material-dialog .form-control {
+    border-color: #a9bfd3;
+    color: #1c3656;
+    resize: vertical;
+}
+
+.cl-material-dialog .form-control.is-invalid {
+    border-color: var(--bs-form-invalid-border-color);
+}
+
+.cl-material-optional {
+    color: #526174;
+    font-size: 0.88em;
+    font-weight: 400;
+}
+
+.cl-material-save {
+    color: #162f50;
+    background: var(--cl-badge-yellow);
+    border: 1px solid #cfad26;
+    font-weight: 700;
+}
+
+.cl-material-save:hover,
+.cl-material-save:focus-visible {
+    color: #162f50;
+    background: #ffe46a;
+    border-color: #b48b0e;
+}
+
+
 .cl-modal-navy .modal-content {
     border-radius: 22px;
     border: 5px solid var(--cl-navy);

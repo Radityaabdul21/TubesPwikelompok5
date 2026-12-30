@@ -1,12 +1,14 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminAuthController;
+use App\Http\Controllers\Admin\CranialLearningMaterialController;
 use App\Http\Controllers\Admin\QuizQuestionController;
-use App\Models\BrainMaterial;
 use App\Models\Card;
 use App\Models\CranialMatchResult;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 
 Route::get('/', function () {
     $features = [
@@ -53,6 +55,9 @@ Route::post('/admin/logout', [AdminAuthController::class, 'destroy'])
     ->name('admin.logout');
 
 Route::middleware(['auth:web', 'can:access-admin'])->group(function (): void {
+    Route::put('/admin/materials/{nerve}', [CranialLearningMaterialController::class, 'update'])
+        ->whereNumber('nerve')
+        ->name('admin.materials.update');
     Route::post('/admin/questions', [QuizQuestionController::class, 'store'])
         ->name('admin.questions.store');
 
@@ -76,17 +81,11 @@ Route::middleware(['auth:web', 'can:access-admin'])->group(function (): void {
                 }
             }
         }
-        $kartuMateri = BrainMaterial::query()
-            ->orderBy('id')
-            ->get()
-            ->map(fn (BrainMaterial $material) => [
-                'id' => $material->id,
-                'name' => $material->name,
-                'category' => $material->category,
-                'set' => $material->card_set,
-                'desc' => $material->description,
-            ])
-            ->all();
+        $kartuMateri = config('cranial_learning');
+        $materialNotesAvailable = Schema::hasTable('cranial_learning_notes');
+        $materialNotes = $materialNotesAvailable
+            ? DB::table('cranial_learning_notes')->whereNotNull('explanation')->pluck('explanation', 'nerve_number')->all()
+            : [];
 
         $questions = Card::query()
             ->latest()
@@ -130,7 +129,7 @@ Route::middleware(['auth:web', 'can:access-admin'])->group(function (): void {
 
         $cranialNerves = QuizQuestionController::CRANIAL_NERVES;
 
-        return response()->view('pages.admin', compact('matches', 'drawCount', 'kartuMateri', 'questions', 'cranialNerves', 'editingQuestion', 'selectedAnswer'))
+        return response()->view('pages.admin', compact('matches', 'drawCount', 'kartuMateri', 'materialNotesAvailable', 'materialNotes', 'questions', 'cranialNerves', 'editingQuestion', 'selectedAnswer'))
             ->header('Cache-Control', 'no-store, private');
     })->name('admin');
 });

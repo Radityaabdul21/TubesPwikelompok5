@@ -36,14 +36,17 @@ Route::get('/', function () {
             'icon' => 'bi-android2',
             'version' => null,
             'note' => 'Paket Android sedang dipersiapkan untuk pengujian dan belum tersedia untuk diunduh.',
-            'url' => null,
+            'url' => 'https://tengkusyamil15.itch.io/kelompok5-cranial-lens',
             'label' => 'Download Android',
         ],
     ];
 
-    $gameplayPreviewUrl = is_file(public_path('images/preview.png')) ? asset('images/preview.png') : null;
+    // Isi dengan ID video YouTube. Kosongkan (null) kalau mau balik pakai preview.png
+        $gameplayYoutubeId = '8Vgb-a54NwY';
+        $gameplayPreviewUrl = is_file(public_path('images/preview.png')) ? asset('images/preview.png') : null;
 
-    return view('pages.home', compact('features', 'downloads', 'gameplayPreviewUrl'));
+        return view('pages.home', compact('features', 'downloads', 'gameplayPreviewUrl', 'gameplayYoutubeId'));
+
 })->name('home');
 
 Route::get('/admin/login', [AdminAuthController::class, 'create'])

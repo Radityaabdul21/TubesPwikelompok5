@@ -126,5 +126,38 @@
     });
 </script>
 
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Hanya menyasar link di navbar dan tombol hero (aman kalau master dipakai halaman /admin)
+        document.querySelectorAll('#clTopbar a[href^="#"], .cl-hero-split a[href^="#"]').forEach((link) => {
+            link.addEventListener('click', (e) => {
+                const targetId = link.getAttribute('href');
+                if (!targetId || targetId === '#') return;
+
+                const targetEl = document.querySelector(targetId);
+                if (!targetEl) return;
+
+                e.preventDefault(); // Mencegah #beranda / #tentang tertulis di URL bar
+
+                if (targetId === '#beranda') {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+
+                // Bersihkan kalau sebelumnya sudah terlanjur ada # di URL bar
+                if (window.location.hash) {
+                    history.replaceState(null, '', window.location.pathname + window.location.search);
+                }
+            });
+        });
+
+        // Bersihkan #beranda saat halaman dibuka langsung / di-refresh dengan #beranda
+        if (window.location.hash === '#beranda') {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+    });
+</script>
+
 </body>
 </html>

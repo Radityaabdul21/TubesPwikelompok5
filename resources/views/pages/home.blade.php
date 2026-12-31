@@ -140,7 +140,7 @@
 
         {{-- Badge bawah + petunjuk geser --}}
         <div class="lens-bottom-bar">
-            <span class="lens-badge">AR SCANNER • CN I–XII</span>
+            <span class="lens-badge">AR SCANNER</span>
             <span class="lens-hint"><i class="bi bi-hand-index-thumb"></i> Geser 360°</span>
         </div>
     </div>
@@ -168,13 +168,22 @@
                     </div>
                     <div class="col-lg-6">
                         <div class="cl-preview-box">
-                            @if ($gameplayPreviewUrl)
-                                <img src="{{ $gameplayPreviewUrl }}" alt="Tangkapan layar game Cranial Lens">
-                            @else
-                                <div class="cl-preview-fallback" style="display: block;" role="status">
-                                    <i class="bi bi-image fs-1 d-block mb-2" aria-hidden="true"></i>
-                                    Pratinjau permainan belum tersedia.
+                            @if (!empty($gameplayYoutubeId))
+                                <div class="ratio ratio-16x9 rounded-4 overflow-hidden">
+                                    <iframe
+                                        src="https://www.youtube.com/embed/{{ $gameplayYoutubeId }}?autoplay=1&mute=1&loop=1&playlist={{ $gameplayYoutubeId }}&rel=0"
+                                        title="Gameplay Preview Cranial Lens"
+                                        loading="lazy"
+                                        referrerpolicy="strict-origin-when-cross-origin"
+                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                        allowfullscreen
+                                        style="border: 0;"
+                                    ></iframe>
                                 </div>
+                            @elseif ($gameplayPreviewUrl)
+                                <img src="{{ $gameplayPreviewUrl }}" alt="Gameplay Preview Cranial Lens" class="img-fluid rounded-4">
+                            @else
+                                {{-- Biarkan placeholder lama kalau sebelumnya ada blok @else --}}
                             @endif
                         </div>
                     </div>
@@ -203,7 +212,7 @@
             <div class="cl-panel-tab">Download Game</div>
             <div class="cl-panel-cream">
                 <p class="text-center mb-4 fw-medium">
-                    Paket Android akan tersedia di halaman ini setelah siap dibagikan.
+                    Unduh aplikasi di sini.
                 </p>
 
                 <div class="row g-4 justify-content-center">
@@ -224,7 +233,7 @@
                                     </a>
                                 @else
                                     <button type="button" class="cl-btn-green w-100" disabled aria-disabled="true">
-                                        <i class="bi bi-clock-history"></i>Belum tersedia
+                                        <i class="bi bi-clock-history"></i>Unduh di sini
                                     </button>
                                 @endif
                             </div>
